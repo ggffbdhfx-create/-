@@ -1,0 +1,1286 @@
+
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>سيادة الحناكية | أونلاين</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --bg-dark: #0d1117;
+    --panel-bg: rgba(22, 27, 34, 0.94);
+    --border-color: #30363d;
+    --gold: #f59e0b;
+    --gold-hover: #d97706;
+    --green: #10b981;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --text-main: #f3f4f6;
+    --text-muted: #9ca3af;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body { background: var(--bg-dark); color: var(--text-main); overflow: hidden; height: 100dvh; width: 100vw; display: flex; flex-direction: column; }
+
+  /* شاشة الدخول والسيرفرات */
+  #login-screen {
+    position: fixed; inset: 0; z-index: 1000;
+    background: radial-gradient(circle at center, #1f2937 0%, #090d16 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+  }
+  .login-card {
+    background: var(--panel-bg); border: 1px solid var(--gold); border-radius: 16px;
+    padding: 24px; width: 100%; max-width: 400px; box-shadow: 0 15px 35px rgba(0,0,0,0.7);
+  }
+  .game-title { font-size: 28px; font-weight: 900; color: var(--gold); text-align: center; margin-bottom: 6px; text-shadow: 0 2px 10px rgba(245,158,11,0.3); }
+  .game-sub { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 20px; }
+  .input-group { margin-bottom: 14px; }
+  .input-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #d1d5db; }
+  .input-field {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border-color);
+    background: #0d1117; color: #fff; font-size: 15px; outline: none; transition: 0.2s;
+  }
+  .input-field:focus { border-color: var(--gold); }
+  .btn-primary {
+    width: 100%; padding: 13px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, var(--gold), #b45309); color: #000;
+    font-size: 16px; font-weight: 900; cursor: pointer; transition: 0.2s;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* الشريط العلوي للموارد */
+  #top-bar {
+    height: 54px; background: var(--panel-bg); border-bottom: 1px solid var(--border-color);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 50;
+  }
+  .stat-pill {
+    display: flex; align-items: center; gap: 5px; background: #0d1117;
+    border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 800;
+  }
+  .stat-cash { color: var(--green); }
+  .stat-oil { color: #a855f7; }
+  .stat-cargo { color: var(--gold); }
+  .server-badge {
+    background: rgba(59, 130, 246, 0.15); border: 1px solid var(--blue); color: #60a5fa;
+    padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+
+  /* منطقة الخريطة التفاعلية الحية */
+  #map-container { position: relative; flex: 1; width: 100%; overflow: hidden; background: #181410; }
+  canvas#world-map { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* شريط الإشعارات الحية فوق الخريطة */
+  #live-ticker {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(13, 17, 23, 0.85); border: 1px solid var(--border-color);
+    padding: 5px 14px; border-radius: 20px; font-size: 12px; color: #e5e7eb;
+    white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  }
+
+  /* أزرار التحكم السريعة على الخريطة */
+  .map-controls {
+    position: absolute; top: 44px; left: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .ctrl-btn {
+    width: 36px; height: 36px; border-radius: 8px; background: var(--panel-bg);
+    border: 1px solid var(--border-color); color: #fff; font-size: 16px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+
+  /* الشريط السفلي للتنقل */
+  #bottom-nav {
+    height: 62px; background: var(--panel-bg); border-top: 1px solid var(--border-color);
+    display: grid; grid-template-columns: repeat(5, 1fr); z-index: 50;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--text-muted); display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.2s;
+  }
+  .nav-btn.active { color: var(--gold); background: rgba(245, 158, 11, 0.08); border-top: 2px solid var(--gold); }
+  .nav-icon { font-size: 18px; }
+
+  /* النوافذ المنبثقة (Modals / Drawers) */
+  .drawer {
+    position: fixed; bottom: 62px; left: 0; right: 0; max-height: 72dvh;
+    background: var(--panel-bg); border-top: 2px solid var(--gold); border-radius: 18px 18px 0 0;
+    padding: 16px; z-index: 40; overflow-y: auto; transform: translateY(110%);
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow: 0 -10px 30px rgba(0,0,0,0.8);
+  }
+  .drawer.open { transform: translateY(0); }
+  .drawer-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color);
+  }
+  .drawer-title { font-size: 17px; font-weight: 900; color: var(--gold); }
+  .close-btn {
+    background: #1f2937; border: 1px solid var(--border-color); color: #fff;
+    padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+
+  /* بطاقات العناصر داخل القوائم */
+  .item-card {
+    background: #0d1117; border: 1px solid var(--border-color); border-radius: 12px;
+    padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .item-row { display: flex; justify-content: space-between; align-items: center; }
+  .item-name { font-size: 15px; font-weight: 800; color: #fff; }
+  .item-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+  .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; }
+  .action-btn {
+    padding: 8px 12px; border-radius: 8px; border: none; font-size: 13px; font-weight: 800;
+    cursor: pointer; transition: 0.15s;
+  }
+  .btn-gold { background: var(--gold); color: #000; }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-disabled { background: #374151; color: #9ca3af; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="game-title">⚔️ سيادة الحناكية</div>
+    <div class="game-sub">استراتيجية حية • قوافل • جمارك • سيطرة عسكرية</div>
+    <div class="input-group">
+      <label>اسم القائد (يظهر للاعبين على الخريطة)</label>
+      <input type="text" id="player-name-input" class="input-field" placeholder="مثال: أبو محمد" maxlength="16">
+    </div>
+    <div class="input-group">
+      <label>رمز السيرفر (اكتب نفس الرمز للعب مع أخوياك)</label>
+      <input type="text" id="server-id-input" class="input-field" value="hanakiyah-1" placeholder="hanakiyah-1" maxlength="20">
+    </div>
+    <div class="input-group">
+      <label>لون الراية والمركبات</label>
+      <select id="player-color-input" class="input-field">
+        <option value="#f59e0b">ذهبي ملكي</option>
+        <option value="#10b981">أخضر زمردي</option>
+        <option value="#3b82f6">أزرق بحري</option>
+        <option value="#ef4444">أحمر ناري</option>
+        <option value="#a855f7">بنفسجي</option>
+        <option value="#ec4899">وردي</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="joinServer()">دخول السيرفر والبدء</button>
+  </div>
+</div>
+
+<!-- الشريط العلوي -->
+<div id="top-bar">
+  <div style="display:flex; gap:6px; align-items:center;">
+    <div class="stat-pill stat-cash">💰 <span id="ui-cash">0</span></div>
+    <div class="stat-pill stat-oil">🛢️ <span id="ui-oil">0</span></div>
+    <div class="stat-pill stat-cargo">📦 <span id="ui-cargo">0</span></div>
+  </div>
+  <div class="server-badge" onclick="leaveServer()" title="تغيير السيرفر">🌐 <span id="ui-server">-</span> ✕</div>
+</div>
+
+<!-- الخريطة الحية -->
+<div id="map-container">
+  <canvas id="world-map"></canvas>
+  <div id="live-ticker">📡 جاري الاتصال بالأقمار الصناعية لمنطقة الحناكية...</div>
+  <div class="map-controls">
+    <button class="ctrl-btn" onclick="zoomMap(1.2)">+</button>
+    <button class="ctrl-btn" onclick="zoomMap(0.8)">−</button>
+    <button class="ctrl-btn" onclick="resetCamera()">🎯</button>
+  </div>
+</div>
+
+<!-- النوافذ السفلية التفاعلية -->
+<div id="drawer-region" class="drawer">
+  <div class="drawer-header">
+    <div class="drawer-title" id="region-modal-title">إدارة المنطقة</div>
+    <button class="close-btn" onclick="closeDrawers()">إغلاق ✕</button>
+  </div>
+  <div id="region-modal-body"></div>
+</div>
+
+<div id="drawer-garage" class="drawer">
+  <div class="drawer-header">
+    <div class="drawer-title">🚛 الكراج والأسطول التجاري</div>
+    <button class="close-btn" onclick="closeDrawers()">إغلاق ✕</button>
+  </div>
+  <div id="garage-modal-body"></div>
+</div>
+
+<div id="drawer-orders" class="drawer">
+  <div class="drawer-header">
+    <div class="drawer-title">📦 بورصة الطلبات والنفط</div>
+    <button class="close-btn" onclick="closeDrawers()">إغلاق ✕</button>
+  </div>
+  <div id="orders-modal-body"></div>
+</div>
+
+<div id="drawer-army" class="drawer">
+  <div class="drawer-header">
+    <div class="drawer-title">🎖️ قيادة الجيش والعمليات</div>
+    <button class="close-btn" onclick="closeDrawers()">إغلاق ✕</button>
+  </div>
+  <div id="army-modal-body"></div>
+</div>
+
+<div id="drawer-ranking" class="drawer">
+  <div class="drawer-header">
+    <div class="drawer-title">👑 مجلس السيادة والسيرفر</div>
+    <button class="close-btn" onclick="closeDrawers()">إغلاق ✕</button>
+  </div>
+  <div id="ranking-modal-body"></div>
+</div>
+
+<!-- شريط التنقل السفلي -->
+<div id="bottom-nav">
+  <button class="nav-btn active" id="nav-map" onclick="openTab('map')">
+    <span class="nav-icon">🗺️</span><span>الخريطة</span>
+  </button>
+  <button class="nav-btn" id="nav-garage" onclick="openTab('garage')">
+    <span class="nav-icon">🛻</span><span>الكراج</span>
+  </button>
+  <button class="nav-btn" id="nav-orders" onclick="openTab('orders')">
+    <span class="nav-icon">🛢️</span><span>الطلبات</span>
+  </button>
+  <button class="nav-btn" id="nav-army" onclick="openTab('army')">
+    <span class="nav-icon">⚔️</span><span>الجيش</span>
+  </button>
+  <button class="nav-btn" id="nav-ranking" onclick="openTab('ranking')">
+    <span class="nav-icon">👑</span><span>السيادة</span>
+  </button>
+</div>
+
+<script>
+// إعدادات Firebase (جاهزة للعمل الفوري)
+const firebaseConfig = {
+  databaseURL: "https://sooq-albadareen-default-rtdb.firebaseio.com/"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ثوابت اللعبة الأساسية والمناطق الثمانية
+const REGIONS_DATA = {
+  kashar:    { id: 'kashar',    name: 'كشر',         x: 260, y: 220, type: 'oil',    baseTax: 10, desc: 'حقل نفطي غني وممر شمالي استراتيجي' },
+  daba:      { id: 'daba',      name: 'ضبع',         x: 680, y: 190, type: 'cargo',  baseTax: 12, desc: 'مركز إمداد جبلي ومستودعات ضخمة' },
+  alwadi:    { id: 'alwadi',    name: 'الوادي',      x: 470, y: 380, type: 'hub',    baseTax: 15, desc: 'قلب الحناكية وعقدة الطرق الرئيسية' },
+  tashalih:  { id: 'tashalih',  name: 'التشاليح',    x: 210, y: 540, type: 'parts',  baseTax: 8,  desc: 'ورشة صيانة وتعديل المركبات والمدرعات' },
+  mughtara:  { id: 'mughtara',  name: 'المغترة',     x: 740, y: 460, type: 'oil',    baseTax: 14, desc: 'آبار نفط عميقة ومصافي تكرير' },
+  nakheel:   { id: 'nakheel',   name: 'مفرق النخيل', x: 490, y: 630, type: 'customs',baseTax: 18, desc: 'بوابة الجمارك الكبرى ونقطة التفتيش' },
+  alafrah:   { id: 'alafrah',   name: 'العفره',      x: 820, y: 720, type: 'cargo',  baseTax: 10, desc: 'منطقة تجارية مفتوحة ومخازن وقود' },
+  suwaidra:  { id: 'suwaidra',  name: 'الصويدرة',    x: 240, y: 800, type: 'hub',    baseTax: 12, desc: 'بوابة الإمداد الغربي وحصن الدفاع' }
+};
+
+// شبكة الطرق الواقعية بين المناطق الثمانية
+const ROADS = [
+  ['kashar', 'daba'], ['kashar', 'alwadi'], ['kashar', 'tashalih'],
+  ['daba', 'alwadi'], ['daba', 'mughtara'],
+  ['alwadi', 'tashalih'], ['alwadi', 'mughtara'], ['alwadi', 'nakheel'],
+  ['tashalih', 'nakheel'], ['tashalih', 'suwaidra'],
+  ['mughtara', 'nakheel'], ['mughtara', 'alafrah'],
+  ['nakheel', 'suwaidra'], ['nakheel', 'alafrah']
+];
+
+// مواصفات الكراج والأسطول التجاري
+const VEHICLES_CATALOG = {
+  hali14: { id: 'hali14', name: 'هلي ١٤', icon: '🛻', price: 1500, capacity: 40,  speed: 1.6, cargoType: 'cargo', desc: 'خفيفة وسريعة جداً للطلبات المستعجلة والهروب من الجمارك' },
+  dannah: { id: 'dannah', name: 'دنه',    icon: '🚚', price: 4200, capacity: 140, speed: 1.0, cargoType: 'cargo', desc: 'نقل ثقيل بسعة كبيرة للبضائع والمعدات بين المناطق' },
+  wait:   { id: 'wait',   name: 'وايت',   icon: '🚛', price: 6500, capacity: 200, speed: 0.85,cargoType: 'oil',   desc: 'صهريج عملاق مخصص لنقل النفط الخام والوقود بكميات ضخمة' }
+};
+
+// مواصفات الجيش والقوات العسكرية
+const ARMY_CATALOG = {
+  salbi:   { id: 'salbi',   name: 'صلبي',   icon: '🪖', price: 300,  power: 15, hp: 60,  speed: 1.1, desc: 'قوات مشاة واقتحام سريعة الانتشار للسيطرة الميدانية' },
+  dadasen: { id: 'dadasen', name: 'دداسن',  icon: '🚙', price: 900,  power: 45, hp: 160, speed: 1.4, desc: 'مدرعات خفيفة ودعم أرضي سريع لاختراق الدفاعات' },
+  rashidi: { id: 'rashidi', name: 'رشيدي',  icon: '🎖️', price: 1800, power: 95, hp: 300, speed: 1.2, desc: 'قوات نخبة خاصة ذات قوة نارية عالية وصمود أسطوري' },
+  drone:   { id: 'drone',   name: 'درون',   icon: '🛸', price: 2500, power: 130,hp: 110, speed: 2.3, desc: 'طيران مسيّر للاستطلاع والقصف الجوي السريع فوق أي منطقة' }
+};
+
+بارت تو 
+
+// حالة اللاعب واللعبة اللحظية
+let currentUser = {
+  uid: null,
+  name: '',
+  server: 'hanakiyah-1',
+  color: '#f59e0b',
+  cash: 15000,
+  oil: 120,
+  cargo: 150,
+  level: 1,
+  xp: 0,
+  garage: { hali14: 1, dannah: 0, wait: 0 },
+  army: { salbi: 3, dadasen: 1, rashidi: 0, drone: 0 }
+};
+
+let worldState = {
+  regions: {},
+  convoys: {},
+  armies: {},
+  orders: {},
+  players: {},
+  logs: []
+};
+
+let serverRef = null;
+let simInterval = null;
+let renderLoopId = null;
+
+// إعداد الكاميرا واللمس على الخريطة
+const canvas = document.getElementById('world-map');
+const ctx = canvas.getContext('2d');
+let camera = { x: 520, y: 500, zoom: 0.78, isDragging: false, lastX: 0, lastY: 0, dragDist: 0 };
+
+// تهيئة حالة المناطق الافتراضية
+function createDefaultRegions() {
+  const res = {};
+  for (const [id, r] of Object.entries(REGIONS_DATA)) {
+    res[id] = {
+      ...r,
+      ownerUid: null,
+      ownerName: 'غير محتلة',
+      ownerColor: '#4b5563',
+      defense: 100,
+      maxDefense: 100,
+      taxRate: r.baseTax,
+      stock: r.type === 'oil' ? 500 : 300
+    };
+  }
+  return res;
+}
+
+// توليد طلبات نقل ونفط تلقائية في السوق
+function createDefaultOrders() {
+  return {
+    ord_1: { id: 'ord_1', title: 'شحنة إمداد عاجلة', from: 'daba', to: 'alwadi', type: 'cargo', amount: 35, reward: 2400, expiresAt: Date.now() + 180000 },
+    ord_2: { id: 'ord_2', title: 'صهريج نفط خام للجنوب', from: 'kashar', to: 'mughtara', type: 'oil', amount: 90, reward: 4800, expiresAt: Date.now() + 240000 },
+    ord_3: { id: 'ord_3', title: 'قطع غيار وتشاليح', from: 'tashalih', to: 'nakheel', type: 'cargo', amount: 75, reward: 3600, expiresAt: Date.now() + 210000 },
+    ord_4: { id: 'ord_4', title: 'إمداد وقود الصويدرة', from: 'mughtara', to: 'suwaidra', type: 'oil', amount: 110, reward: 5500, expiresAt: Date.now() + 260000 }
+  };
+}
+
+// الدخول إلى سيرفر أونلاين
+function joinServer() {
+  const nameVal = document.getElementById('player-name-input').value.trim();
+  const serverVal = document.getElementById('server-id-input').value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'hanakiyah-1';
+  const colorVal = document.getElementById('player-color-input').value;
+
+  if (!nameVal) {
+    alert('اكتب اسم القائد أولاً يا محمد');
+    return;
+  }
+
+  let savedUid = localStorage.getItem('hanakiyah_uid');
+  if (!savedUid) {
+    savedUid = 'cmd_' + Math.random().toString(36).substring(2, 10);
+    localStorage.setItem('hanakiyah_uid', savedUid);
+  }
+
+  // استرجاع حفظ محلي إن وجد لنفس السيرفر
+  const localSaveKey = `hanakiyah_save_${serverVal}_${savedUid}`;
+  const localSave = JSON.parse(localStorage.getItem(localSaveKey) || 'null');
+
+  currentUser = {
+    uid: savedUid,
+    name: nameVal,
+    server: serverVal,
+    color: colorVal,
+    cash: localSave ? Number(localSave.cash) || 15000 : 15000,
+    oil: localSave ? Number(localSave.oil) || 120 : 120,
+    cargo: localSave ? Number(localSave.cargo) || 150 : 150,
+    level: localSave ? Number(localSave.level) || 1 : 1,
+    xp: localSave ? Number(localSave.xp) || 0 : 0,
+    garage: localSave?.garage || { hali14: 1, dannah: 0, wait: 0 },
+    army: localSave?.army || { salbi: 3, dadasen: 1, rashidi: 0, drone: 0 }
+  };
+
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('ui-server').textContent = serverVal;
+
+  attachServerListeners();
+  startSimulationEngine();
+  startRenderLoop();
+  updateUIStats();
+}
+
+// الخروج أو تغيير السيرفر بنظافة تامة
+function leaveServer() {
+  saveLocalProgress();
+  if (serverRef) {
+    if (currentUser.uid) {
+      serverRef.child('players/' + currentUser.uid).remove().catch(() => {});
+    }
+    serverRef.off();
+    serverRef = null;
+  }
+  if (simInterval) clearInterval(simInterval);
+  if (renderLoopId) cancelAnimationFrame(renderLoopId);
+  closeDrawers();
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function saveLocalProgress() {
+  if (!currentUser.uid || !currentUser.server) return;
+  const key = `hanakiyah_save_${currentUser.server}_${currentUser.uid}`;
+  localStorage.setItem(key, JSON.stringify({
+    cash: currentUser.cash,
+    oil: currentUser.oil,
+    cargo: currentUser.cargo,
+    level: currentUser.level,
+    xp: currentUser.xp,
+    garage: currentUser.garage,
+    army: currentUser.army
+  }));
+}
+
+// ضبط أبعاد الكانفاس وتفاعلات اللمس والتكبير
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function screenToWorld(sx, sy) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (sx - rect.width / 2) / camera.zoom + camera.x,
+    y: (sy - rect.height / 2) / camera.zoom + camera.y
+  };
+}
+
+function zoomMap(factor) {
+  camera.zoom = Math.max(0.45, Math.min(1.8, camera.zoom * factor));
+}
+
+function resetCamera() {
+  camera.x = 520;
+  camera.y = 500;
+  camera.zoom = 0.78;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  camera.isDragging = true;
+  camera.lastX = e.clientX;
+  camera.lastY = e.clientY;
+  camera.dragDist = 0;
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!camera.isDragging) return;
+  const dx = e.clientX - camera.lastX;
+  const dy = e.clientY - camera.lastY;
+  camera.dragDist += Math.hypot(dx, dy);
+  camera.x -= dx / camera.zoom;
+  camera.y -= dy / camera.zoom;
+  camera.lastX = e.clientX;
+  camera.lastY = e.clientY;
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  const wasTap = camera.dragDist < 10;
+  camera.isDragging = false;
+  if (wasTap) {
+    const pt = screenToWorld(e.clientX, e.clientY);
+    checkRegionTap(pt.x, pt.y);
+  }
+});
+
+// التحقق من النقر على إحدى المناطق الثمانية
+function checkRegionTap(wx, wy) {
+  for (const [id, r] of Object.entries(REGIONS_DATA)) {
+    const dist = Math.hypot(wx - r.x, wy - r.y);
+    if (dist <= 44) {
+      openRegionDrawer(id);
+      return;
+    }
+  }
+}
+
+// حلقة رسم الخريطة الحية والمركبات والجيوش
+function startRenderLoop() {
+  resizeCanvas();
+  function draw() {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-camera.x, -camera.y);
+
+    // رسم تضاريس الصحراء والجبال في الحناكية
+    ctx.fillStyle = '#1c1712';
+    ctx.fillRect(-400, -300, 1900, 1600);
+
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.05)';
+    ctx.lineWidth = 1;
+    for (let gx = -300; gx < 1400; gx += 80) {
+      ctx.beginPath(); ctx.moveTo(gx, -200); ctx.lineTo(gx, 1200); ctx.stroke();
+    }
+    for (let gy = -200; gy < 1200; gy += 80) {
+      ctx.beginPath(); ctx.moveTo(-300, gy); ctx.lineTo(1400, gy); ctx.stroke();
+    }
+
+    // رسم الطرق بين المناطق
+    for (const [aId, bId] of ROADS) {
+      const a = REGIONS_DATA[aId];
+      const b = REGIONS_DATA[bId];
+      if (!a || !b) continue;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = '#374151';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = '#f59e0b44';
+      ctx.setLineDash([10, 12]);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // رسم القوافل التجارية المتحركة (هلي ١٤، دنه، وايت)
+    const now = Date.now();
+    for (const conv of Object.values(worldState.convoys || {})) {
+      const totalDuration = Math.max(2000, conv.arrivesAt - conv.departedAt);
+      const progress = Math.min(1, Math.max(0, (now - conv.departedAt) / totalDuration));
+      const fromR = REGIONS_DATA[conv.from];
+      const toR = REGIONS_DATA[conv.to];
+      if (!fromR || !toR) continue;
+
+      const cx = fromR.x + (toR.x - fromR.x) * progress;
+      const cy = fromR.y + (toR.y - fromR.y) * progress;
+      const vSpec = VEHICLES_CATALOG[conv.vehicleId] || VEHICLES_CATALOG.hali14;
+
+      // هالة المركبة بلون اللاعب
+      ctx.beginPath();
+      ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+      ctx.fillStyle = (conv.ownerColor || '#f59e0b') + '33';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = conv.ownerColor || '#f59e0b';
+      ctx.stroke();
+
+      // أيقونة المركبة واسمها
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(vSpec.icon, cx, cy);
+
+      ctx.font = 'bold 11px Tajawal';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(`${vSpec.name} (${conv.amount})`, cx, cy - 22);
+    }
+
+    // رسم القوات العسكرية المتحركة (صلبي، دداسن، رشيدي، درون)
+    for (const arm of Object.values(worldState.armies || {})) {
+      const totalDuration = Math.max(2000, arm.arrivesAt - arm.departedAt);
+      const progress = Math.min(1, Math.max(0, (now - arm.departedAt) / totalDuration));
+      const fromR = REGIONS_DATA[arm.from];
+      const toR = REGIONS_DATA[arm.to];
+      if (!fromR || !toR) continue;
+
+      const ax = fromR.x + (toR.x - fromR.x) * progress;
+      const ay = fromR.y + (toR.y - fromR.y) * progress;
+      const uSpec = ARMY_CATALOG[arm.unitId] || ARMY_CATALOG.salbi;
+
+      ctx.beginPath();
+      ctx.arc(ax, ay, 18, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = arm.ownerColor || '#ef4444';
+      ctx.stroke();
+
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(uSpec.icon, ax, ay);
+
+      ctx.font = 'bold 11px Tajawal';
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText(`⚔️ ${uSpec.name} x${arm.count}`, ax, ay + 24);
+    }
+
+    // رسم المناطق الثمانية
+    for (const [id, baseR] of Object.entries(REGIONS_DATA)) {
+      const liveR = (worldState.regions && worldState.regions[id]) || baseR;
+      const borderColor = liveR.ownerColor || '#6b7280';
+
+      // دائرة السيطرة
+      ctx.beginPath();
+      ctx.arc(baseR.x, baseR.y, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#111827';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+
+      // رمز نوع المنطقة
+      const typeIcon = baseR.type === 'oil' ? '🛢️' : baseR.type === 'customs' ? '🛂' : baseR.type === 'parts' ? '🔧' : '🏙️';
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(typeIcon, baseR.x, baseR.y);
+
+      // اسم المنطقة
+      ctx.font = '900 14px Tajawal';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(baseR.name, baseR.x, baseR.y - 46);
+
+      // اسم المسيطر أو الدفاع
+      ctx.font = 'bold 11px Tajawal';
+      ctx.fillStyle = liveR.ownerName ? '#fbbf24' : '#9ca3af';
+      ctx.fillText(`${liveR.ownerName || 'غير محتلة'} • دفاع ${liveR.defense ?? 100}`, baseR.x, baseR.y + 48);
+    }
+
+    ctx.restore();
+    renderLoopId = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+بارت ثري
+
+// تحديث أرقام الموارد في الشريط العلوي
+function updateUIStats() {
+  currentUser.cash = Math.max(0, Math.floor(currentUser.cash));
+  currentUser.oil = Math.max(0, Math.floor(currentUser.oil));
+  currentUser.cargo = Math.max(0, Math.floor(currentUser.cargo));
+
+  document.getElementById('ui-cash').textContent = currentUser.cash.toLocaleString();
+  document.getElementById('ui-oil').textContent = currentUser.oil.toLocaleString();
+  document.getElementById('ui-cargo').textContent = currentUser.cargo.toLocaleString();
+
+  saveLocalProgress();
+  if (serverRef && currentUser.uid) {
+    serverRef.child('players/' + currentUser.uid).update({
+      name: currentUser.name,
+      color: currentUser.color,
+      cash: currentUser.cash,
+      oil: currentUser.oil,
+      cargo: currentUser.cargo,
+      level: currentUser.level,
+      lastSeen: Date.now()
+    }).catch(() => {});
+  }
+}
+
+// التحكم بالنوافذ السفلية والتبويبات
+function closeDrawers() {
+  document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-map').classList.add('active');
+}
+
+function openTab(tabName) {
+  closeDrawers();
+  if (tabName === 'map') return;
+
+  document.getElementById('nav-map').classList.remove('active');
+  const btn = document.getElementById('nav-' + tabName);
+  const drawer = document.getElementById('drawer-' + tabName);
+  if (btn) btn.classList.add('active');
+  if (drawer) {
+    drawer.classList.add('open');
+    if (tabName === 'garage') renderGarageDrawer();
+    if (tabName === 'orders') renderOrdersDrawer();
+    if (tabName === 'army') renderArmyDrawer();
+    if (tabName === 'ranking') renderRankingDrawer();
+  }
+}
+
+// فتح نافذة منطقة محددة من الخريطة
+function openRegionDrawer(regionId) {
+  closeDrawers();
+  const baseR = REGIONS_DATA[regionId];
+  if (!baseR) return;
+  const liveR = (worldState.regions && worldState.regions[regionId]) || baseR;
+
+  document.getElementById('region-modal-title').textContent = `📍 منطقة: ${baseR.name}`;
+  const isMine = liveR.ownerUid === currentUser.uid;
+
+  let html = `
+    <div class="item-card">
+      <div class="item-row">
+        <span class="item-name">${baseR.desc}</span>
+        <span class="badge" style="background:${liveR.ownerColor || '#4b5563'}; color:#fff;">${liveR.ownerName || 'غير محتلة'}</span>
+      </div>
+      <div class="item-desc">
+        • الدفاع: <b>${liveR.defense ?? 100} / ${liveR.maxDefense ?? 100}</b> | الجمرك على العابرين: <b>${liveR.taxRate ?? baseR.baseTax}%</b><br>
+        • مخزون المنطقة: <b>${liveR.stock ?? 300}</b>
+      </div>
+    </div>
+  `;
+
+  if (isMine) {
+    html += `
+      <div class="item-card">
+        <div class="item-name">🛡️ إدارة منطقتك (${baseR.name})</div>
+        <div class="item-desc">حصّن دفاع المنطقة أو اجمع عوائد الجمارك والموارد المخزنة.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="action-btn btn-green" onclick="collectRegionStock('${regionId}')">جمع المخزون (${Math.floor((liveR.stock || 0) * 0.5)})</button>
+          <button class="action-btn btn-blue" onclick="repairRegionDefense('${regionId}')">تعزيز الدفاع (+25 | 1,200 💰)</button>
+        </div>
+      </div>
+    `;
+  } else {
+    html += `
+      <div class="item-card">
+        <div class="item-name">⚔️ هجوم أو سيطرة على ${baseR.name}</div>
+        <div class="item-desc">أرسل قواتك (صلبي، دداسن، رشيدي، درون) لإنزال الدفاع والسيطرة على المنطقة.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="action-btn btn-red" onclick="quickLaunchArmyTo('${regionId}')">إرسال حملة عسكرية الآن</button>
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById('region-modal-body').innerHTML = html;
+  document.getElementById('drawer-region').classList.add('open');
+}
+
+// عرض الكراج وشراء المركبات
+function renderGarageDrawer() {
+  let html = '';
+  for (const [id, v] of Object.entries(VEHICLES_CATALOG)) {
+    const owned = currentUser.garage[id] || 0;
+    const canAfford = currentUser.cash >= v.price;
+    html += `
+      <div class="item-card">
+        <div class="item-row">
+          <span class="item-name">${v.icon} ${v.name} (تملك: ${owned})</span>
+          <span class="badge btn-gold">${v.price.toLocaleString()} 💰</span>
+        </div>
+        <div class="item-desc">${v.desc}<br>السعة: <b>${v.capacity}</b> | السرعة: <b>${v.speed}x</b> | النوع: <b>${v.cargoType === 'oil' ? 'نفط' : 'بضائع'}</b></div>
+        <div class="item-row">
+          <button class="action-btn ${canAfford ? 'btn-green' : 'btn-disabled'}" onclick="buyVehicle('${id}')">شراء ${v.name}</button>
+        </div>
+      </div>
+    `;
+  }
+  document.getElementById('garage-modal-body').innerHTML = html;
+}
+
+function buyVehicle(vehicleId) {
+  const v = VEHICLES_CATALOG[vehicleId];
+  if (!v) return;
+  if (currentUser.cash < v.price) {
+    alert('رصيدك المالي غير كافٍ لشراء هذه المركبة');
+    return;
+  }
+  currentUser.cash -= v.price;
+  currentUser.garage[vehicleId] = (currentUser.garage[vehicleId] || 0) + 1;
+  pushTicker(`🚛 القائد ${currentUser.name} أضاف (${v.name}) إلى أسطوله!`);
+  updateUIStats();
+  renderGarageDrawer();
+}
+
+// عرض بورصة الطلبات وإطلاق القوافل
+function renderOrdersDrawer() {
+  const ordersList = Object.values(worldState.orders || {});
+  let html = '';
+
+  if (ordersList.length === 0) {
+    html = `<div class="item-card"><div class="item-desc">لا توجد طلبات متاحة حالياً، سيتم توليد طلبات جديدة تلقائياً.</div></div>`;
+  } else {
+    for (const ord of ordersList) {
+      const fromName = REGIONS_DATA[ord.from]?.name || ord.from;
+      const toName = REGIONS_DATA[ord.to]?.name || ord.to;
+      html += `
+        <div class="item-card">
+          <div class="item-row">
+            <span class="item-name">${ord.title}</span>
+            <span class="badge btn-green">+${ord.reward.toLocaleString()} 💰</span>
+          </div>
+          <div class="item-desc">
+            من <b>${fromName}</b> إلى <b>${toName}</b> | الحمولة: <b>${ord.amount} ${ord.type === 'oil' ? 'نفط' : 'بضائع'}</b>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${renderVehicleLaunchButtons(ord)}
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  document.getElementById('orders-modal-body').innerHTML = html;
+}
+
+function renderVehicleLaunchButtons(ord) {
+  let btns = '';
+  for (const [vId, v] of Object.entries(VEHICLES_CATALOG)) {
+    const owned = currentUser.garage[vId] || 0;
+    const fitsCargo = v.capacity >= ord.amount;
+    const compatibleType = (ord.type === 'oil' && vId === 'wait') || (ord.type === 'cargo' && vId !== 'wait');
+    const enabled = owned > 0 && fitsCargo && compatibleType;
+    btns += `<button class="action-btn ${enabled ? 'btn-gold' : 'btn-disabled'}" onclick="dispatchConvoy('${ord.id}', '${vId}')">إرسال ${v.icon} ${v.name}</button>`;
+  }
+  return btns;
+}
+
+// إرسال قافلة تجارية حية على الخريطة
+function dispatchConvoy(orderId, vehicleId) {
+  const ord = worldState.orders && worldState.orders[orderId];
+  const v = VEHICLES_CATALOG[vehicleId];
+  if (!ord || !v) return;
+  if ((currentUser.garage[vehicleId] || 0) <= 0) return;
+
+  // التحقق من توفر الموارد المطلوبة لدى اللاعب
+  if (ord.type === 'oil' && currentUser.oil < ord.amount) {
+    alert('كمية النفط لديك غير كافية لتجهيز الحمولة');
+    return;
+  }
+  if (ord.type === 'cargo' && currentUser.cargo < ord.amount) {
+    alert('كمية البضائع لديك غير كافية لتجهيز الحمولة');
+    return;
+  }
+
+  // خصم الحمولة وإخراج المركبة للرحلة
+  if (ord.type === 'oil') currentUser.oil -= ord.amount;
+  else currentUser.cargo -= ord.amount;
+  currentUser.garage[vehicleId] -= 1;
+
+  const fromR = REGIONS_DATA[ord.from];
+  const toR = REGIONS_DATA[ord.to];
+  const dist = Math.hypot(toR.x - fromR.x, toR.y - fromR.y);
+  const travelMs = Math.max(5000, Math.round((dist / 45) * 1000 / v.speed));
+  const now = Date.now();
+  const convoyId = 'conv_' + now + '_' + Math.random().toString(36).substring(2, 6);
+
+  const convoyData = {
+    id: convoyId,
+    ownerUid: currentUser.uid,
+    ownerName: currentUser.name,
+    ownerColor: currentUser.color,
+    vehicleId: vehicleId,
+    from: ord.from,
+    to: ord.to,
+    cargoType: ord.type,
+    amount: ord.amount,
+    reward: ord.reward,
+    departedAt: now,
+    arrivesAt: now + travelMs,
+    settled: false
+  };
+
+  // حذف الطلب المستلم لمنع التكرار
+  if (serverRef) {
+    serverRef.child('convoys/' + convoyId).set(convoyData);
+    serverRef.child('orders/' + orderId).remove();
+  } else {
+    worldState.convoys[convoyId] = convoyData;
+    delete worldState.orders[orderId];
+  }
+
+  pushTicker(`🚛 ${v.name} بقيادة ${currentUser.name} انطلقت من ${fromR.name} إلى ${toR.name}`);
+  updateUIStats();
+  renderOrdersDrawer();
+}
+
+// جمع مخزون منطقة يسيطر عليها اللاعب
+function collectRegionStock(regionId) {
+  const r = worldState.regions && worldState.regions[regionId];
+  if (!r || r.ownerUid !== currentUser.uid) return;
+  const amount = Math.floor((r.stock || 0) * 0.5);
+  if (amount <= 0) {
+    alert('المخزون فارغ حالياً، انتظر حتى يتجدد');
+    return;
+  }
+  if (r.type === 'oil') currentUser.oil += amount;
+  else currentUser.cargo += amount;
+
+  const newStock = Math.max(0, (r.stock || 0) - amount);
+  if (serverRef) serverRef.child(`regions/${regionId}/stock`).set(newStock);
+  else r.stock = newStock;
+
+  pushTicker(`📦 القائد ${currentUser.name} جمع (${amount}) من مخزون ${r.name}`);
+  updateUIStats();
+  openRegionDrawer(regionId);
+}
+
+// تعزيز دفاع منطقة يسيطر عليها اللاعب
+function repairRegionDefense(regionId) {
+  const cost = 1200;
+  const r = worldState.regions && worldState.regions[regionId];
+  if (!r || r.ownerUid !== currentUser.uid) return;
+  if (currentUser.cash < cost) {
+    alert('تحتاج 1,200 لتعزيز دفاع المنطقة');
+    return;
+  }
+  currentUser.cash -= cost;
+  const nextDef = Math.min(r.maxDefense || 100, (r.defense ?? 100) + 25);
+  if (serverRef) serverRef.child(`regions/${regionId}/defense`).set(nextDef);
+  else r.defense = nextDef;
+
+  pushTicker(`🛡️ تم تعزيز دفاع ${r.name} بواسطة ${currentUser.name}`);
+  updateUIStats();
+  openRegionDrawer(regionId);
+}
+
+بارت فور
+
+// عرض نافذة الجيش وتجنيد وإرسال الوحدات (صلبي، دداسن، رشيدي، درون)
+let selectedTargetRegion = 'alwadi';
+
+function quickLaunchArmyTo(regionId) {
+  selectedTargetRegion = regionId;
+  openTab('army');
+}
+
+function renderArmyDrawer() {
+  let regionOptions = '';
+  for (const [id, r] of Object.entries(REGIONS_DATA)) {
+    const selected = id === selectedTargetRegion ? 'selected' : '';
+    regionOptions += `<option value="${id}" ${selected}>${r.name} (${worldState.regions?.[id]?.ownerName || 'غير محتلة'})</option>`;
+  }
+
+  let html = `
+    <div class="item-card">
+      <div class="item-name">🎯 المنطقة المستهدفة للتحرك / الهجوم</div>
+      <select id="army-target-select" class="input-field" onchange="selectedTargetRegion = this.value">
+        ${regionOptions}
+      </select>
+    </div>
+  `;
+
+  for (const [id, u] of Object.entries(ARMY_CATALOG)) {
+    const owned = currentUser.army[id] || 0;
+    const canRecruit = currentUser.cash >= u.price;
+    html += `
+      <div class="item-card">
+        <div class="item-row">
+          <span class="item-name">${u.icon} ${u.name} (المتوفر: ${owned})</span>
+          <span class="badge btn-gold">${u.price.toLocaleString()} 💰</span>
+        </div>
+        <div class="item-desc">${u.desc}<br>القوة: <b>${u.power}</b> | التحمل: <b>${u.hp}</b> | السرعة: <b>${u.speed}x</b></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="action-btn ${canRecruit ? 'btn-green' : 'btn-disabled'}" onclick="recruitUnit('${id}')">تجنيد ${u.name}</button>
+          <button class="action-btn ${owned > 0 ? 'btn-red' : 'btn-disabled'}" onclick="deployUnit('${id}')">إرسال ${u.name} ⚔️</button>
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById('army-modal-body').innerHTML = html;
+}
+
+function recruitUnit(unitId) {
+  const u = ARMY_CATALOG[unitId];
+  if (!u) return;
+  if (currentUser.cash < u.price) {
+    alert('رصيدك لا يكفي لتجنيد هذه الوحدة');
+    return;
+  }
+  currentUser.cash -= u.price;
+  currentUser.army[unitId] = (currentUser.army[unitId] || 0) + 1;
+  pushTicker(`🎖️ القائد ${currentUser.name} جنّد وحدة (${u.name})`);
+  updateUIStats();
+  renderArmyDrawer();
+}
+
+function deployUnit(unitId) {
+  const u = ARMY_CATALOG[unitId];
+  const owned = currentUser.army[unitId] || 0;
+  if (!u || owned <= 0) return;
+
+  const targetSelect = document.getElementById('army-target-select');
+  const targetId = targetSelect ? targetSelect.value : selectedTargetRegion;
+  const targetR = REGIONS_DATA[targetId];
+  if (!targetR) return;
+
+  // اختيار أقرب نقطة انطلاق تابعة للاعب أو افتراضية
+  let originId = 'alwadi';
+  for (const [rId, rObj] of Object.entries(worldState.regions || {})) {
+    if (rObj.ownerUid === currentUser.uid && rId !== targetId) {
+      originId = rId;
+      break;
+    }
+  }
+  if (originId === targetId) originId = 'kashar';
+
+  const sendCount = Math.min(owned, unitId === 'drone' ? 1 : Math.max(1, Math.ceil(owned * 0.5)));
+  currentUser.army[unitId] -= sendCount;
+
+  const fromR = REGIONS_DATA[originId];
+  const dist = Math.hypot(targetR.x - fromR.x, targetR.y - fromR.y);
+  const travelMs = Math.max(4500, Math.round((dist / 50) * 1000 / u.speed));
+  const now = Date.now();
+  const armyId = 'arm_' + now + '_' + Math.random().toString(36).substring(2, 6);
+
+  const armyData = {
+    id: armyId,
+    ownerUid: currentUser.uid,
+    ownerName: currentUser.name,
+    ownerColor: currentUser.color,
+    unitId: unitId,
+    count: sendCount,
+    from: originId,
+    to: targetId,
+    departedAt: now,
+    arrivesAt: now + travelMs,
+    settled: false
+  };
+
+  if (serverRef) serverRef.child('armies/' + armyId).set(armyData);
+  else worldState.armies[armyId] = armyData;
+
+  pushTicker(`⚔️ ${u.name} (x${sendCount}) بقيادة ${currentUser.name} متجهة نحو ${targetR.name}`);
+  updateUIStats();
+  renderArmyDrawer();
+}
+
+// عرض المتصدرين في السيرفر
+function renderRankingDrawer() {
+  const playersArr = Object.values(worldState.players || {});
+  if (!playersArr.some(p => p.name === currentUser.name)) {
+    playersArr.push({
+      name: currentUser.name,
+      color: currentUser.color,
+      cash: currentUser.cash,
+      oil: currentUser.oil,
+      cargo: currentUser.cargo
+    });
+  }
+
+  playersArr.sort((a, b) => (b.cash || 0) - (a.cash || 0));
+
+  let html = '';
+  playersArr.forEach((p, idx) => {
+    const controlledCount = Object.values(worldState.regions || {}).filter(r => r.ownerName === p.name).length;
+    html += `
+      <div class="item-card">
+        <div class="item-row">
+          <span class="item-name">#${idx + 1} <span style="color:${p.color || '#f59e0b'}">${p.name}</span></span>
+          <span class="badge btn-gold">${Number(p.cash || 0).toLocaleString()} 💰</span>
+        </div>
+        <div class="item-desc">المناطق المسيطر عليها: <b>${controlledCount} / 8</b> | النفط: <b>${p.oil || 0}</b> | البضائع: <b>${p.cargo || 0}</b></div>
+      </div>
+    `;
+  });
+
+  document.getElementById('ranking-modal-body').innerHTML = html;
+}
+
+// تحديث شريط الأخبار الحية
+function pushTicker(msg) {
+  const el = document.getElementById('live-ticker');
+  if (el) el.textContent = `📡 ${msg}`;
+  if (serverRef) {
+    serverRef.child('latestLog').set({ text: msg, at: Date.now() }).catch(() => {});
+  }
+}
+
+// ربط مستمعي Firebase Realtime Database للسيرفر
+function attachServerListeners() {
+  worldState.regions = createDefaultRegions();
+  worldState.orders = createDefaultOrders();
+  worldState.convoys = {};
+  worldState.armies = {};
+  worldState.players = {};
+
+  if (!db) return;
+  serverRef = db.ref('hanakiyah_servers/' + currentUser.server);
+
+  serverRef.child('regions').once('value', (snap) => {
+    if (!snap.exists()) {
+      serverRef.child('regions').set(createDefaultRegions());
+    }
+  });
+
+  serverRef.child('orders').once('value', (snap) => {
+    if (!snap.exists()) {
+      serverRef.child('orders').set(createDefaultOrders());
+    }
+  });
+
+  serverRef.child('regions').on('value', (snap) => {
+    if (snap.exists()) worldState.regions = snap.val();
+  });
+
+  serverRef.child('convoys').on('value', (snap) => {
+    worldState.convoys = snap.exists() ? snap.val() : {};
+  });
+
+  serverRef.child('armies').on('value', (snap) => {
+    worldState.armies = snap.exists() ? snap.val() : {};
+  });
+
+  serverRef.child('orders').on('value', (snap) => {
+    worldState.orders = snap.exists() ? snap.val() : {};
+  });
+
+  serverRef.child('players').on('value', (snap) => {
+    worldState.players = snap.exists() ? snap.val() : {};
+  });
+
+  serverRef.child('latestLog').on('value', (snap) => {
+    if (snap.exists() && snap.val()?.text) {
+      const el = document.getElementById('live-ticker');
+      if (el) el.textContent = `📡 ${snap.val().text}`;
+    }
+  });
+}
+
+// محرك المحاكاة اللحظية (وصول القوافل، الجمارك، الاشتباكات، وتوليد الطلبات)
+function startSimulationEngine() {
+  if (simInterval) clearInterval(simInterval);
+  simInterval = setInterval(() => {
+    const now = Date.now();
+
+    // 1. فحص وصول القوافل التجارية وحساب الجمارك
+    for (const [convId, conv] of Object.entries(worldState.convoys || {})) {
+      if (!conv || conv.settled) continue;
+      if (now >= conv.arrivesAt) {
+        settleConvoyArrival(convId, conv);
+      }
+    }
+
+    // 2. فحص وصول الحملات العسكرية والاشتباك / السيطرة
+    for (const [armId, arm] of Object.entries(worldState.armies || {})) {
+      if (!arm || arm.settled) continue;
+      if (now >= arm.arrivesAt) {
+        settleArmyArrival(armId, arm);
+      }
+    }
+
+    // 3. تجديد الطلبات وتغذية مخزون المناطق كل فترة
+    const currentOrdersCount = Object.keys(worldState.orders || {}).length;
+    if (currentOrdersCount < 4) {
+      spawnRandomOrder();
+    }
+
+    for (const [rId, rObj] of Object.entries(worldState.regions || {})) {
+      if (rObj && typeof rObj.stock === 'number' && rObj.stock < 600) {
+        const nextStock = rObj.stock + 15;
+        if (serverRef) serverRef.child(`regions/${rId}/stock`).set(nextStock);
+        else rObj.stock = nextStock;
+      }
+    }
+  }, 1000);
+}
+
+function settleConvoyArrival(convId, conv) {
+  const v = VEHICLES_CATALOG[conv.vehicleId] || VEHICLES_CATALOG.hali14;
+  const destRegion = worldState.regions?.[conv.to] || REGIONS_DATA[conv.to];
+
+  // حساب الجمرك إذا كانت المنطقة مملوكة للاعب آخر
+  let customsFee = 0;
+  if (destRegion && destRegion.ownerUid && destRegion.ownerUid !== conv.ownerUid) {
+    const taxPct = destRegion.taxRate || destRegion.baseTax || 10;
+    customsFee = Math.round((conv.reward * taxPct) / 100);
+    if (serverRef && destRegion.ownerUid) {
+      serverRef.child(`players/${destRegion.ownerUid}/cash`).transaction((c) => (Number(c) || 0) + customsFee);
+    }
+  }
+
+  const netPayout = Math.max(0, (conv.reward || 0) - customsFee);
+
+  if (conv.ownerUid === currentUser.uid) {
+    currentUser.cash += netPayout;
+    currentUser.cargo += 25;
+    currentUser.oil += 15;
+    currentUser.garage[conv.vehicleId] = (currentUser.garage[conv.vehicleId] || 0) + 1;
+    pushTicker(`✅ وصلت (${v.name}) إلى ${destRegion?.name || conv.to} (+${netPayout.toLocaleString()} 💰${customsFee > 0 ? ` بعد جمرك ${customsFee}` : ''})`);
+    updateUIStats();
+  }
+
+  if (serverRef) serverRef.child('convoys/' + convId).remove();
+  else delete worldState.convoys[convId];
+}
+
+function settleArmyArrival(armId, arm) {
+  const u = ARMY_CATALOG[arm.unitId] || ARMY_CATALOG.salbi;
+  const targetLive = worldState.regions?.[arm.to];
+  if (!targetLive) return;
+
+  const attackPower = (u.power || 15) * (arm.count || 1);
+
+  if (targetLive.ownerUid === arm.ownerUid) {
+    // تعزيز الدفاع إذا كانت المنطقة لصاحب القوات
+    const nextDef = Math.min(targetLive.maxDefense || 100, (targetLive.defense ?? 100) + Math.round(attackPower * 0.4));
+    if (serverRef) serverRef.child(`regions/${arm.to}/defense`).set(nextDef);
+    else targetLive.defense = nextDef;
+
+    if (arm.ownerUid === currentUser.uid) {
+      currentUser.army[arm.unitId] = (currentUser.army[arm.unitId] || 0) + arm.count;
+      pushTicker(`🛡️ تمركزت قوات (${u.name}) وعززت دفاع ${targetLive.name}`);
+      updateUIStats();
+    }
+  } else {
+    // اشتباك ومحاولة السيطرة على المنطقة
+    const currentDef = targetLive.defense ?? 100;
+    const remainingDef = currentDef - attackPower;
+
+    if (remainingDef <= 0) {
+      // سقوط المنطقة والسيطرة عليها
+      const updatedRegion = {
+        ...targetLive,
+        ownerUid: arm.ownerUid,
+        ownerName: arm.ownerName,
+        ownerColor: arm.ownerColor,
+        defense: 75
+      };
+      if (serverRef) serverRef.child(`regions/${arm.to}`).set(updatedRegion);
+      else worldState.regions[arm.to] = updatedRegion;
+
+      if (arm.ownerUid === currentUser.uid) {
+        currentUser.cash += 2500;
+        currentUser.army[arm.unitId] = (currentUser.army[arm.unitId] || 0) + Math.max(1, Math.floor(arm.count * 0.75));
+        pushTicker(`🏴 سيطر القائد ${currentUser.name} على منطقة (${targetLive.name}) بقوات ${u.name}!`);
+        updateUIStats();
+      }
+    } else {
+      if (serverRef) serverRef.child(`regions/${arm.to}/defense`).set(remainingDef);
+      else targetLive.defense = remainingDef;
+
+      if (arm.ownerUid === currentUser.uid) {
+        currentUser.army[arm.unitId] = (currentUser.army[arm.unitId] || 0) + Math.max(0, Math.floor(arm.count * 0.5));
+        pushTicker(`💥 اشتبكت قوات ${u.name} مع دفاعات ${targetLive.name} (الدفاع المتبقي: ${remainingDef})`);
+        updateUIStats();
+      }
+    }
+  }
+
+  if (serverRef) serverRef.child('armies/' + armId).remove();
+  else delete worldState.armies[armId];
+}
+
+function spawnRandomOrder() {
+  const keys = Object.keys(REGIONS_DATA);
+  const from = keys[Math.floor(Math.random() * keys.length)];
+  let to = keys[Math.floor(Math.random() * keys.length)];
+  if (to === from) to = 'alwadi';
+
+  const isOil = REGIONS_DATA[from].type === 'oil' || Math.random() > 0.55;
+  const amount = isOil ? (60 + Math.floor(Math.random() * 110)) : (25 + Math.floor(Math.random() * 95));
+  const reward = amount * (isOil ? 52 : 65);
+  const id = 'ord_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5);
+
+  const ordData = {
+    id,
+    title: isOil ? `نقل نفط من ${REGIONS_DATA[from].name}` : `شحنة بضائع إلى ${REGIONS_DATA[to].name}`,
+    from,
+    to,
+    type: isOil ? 'oil' : 'cargo',
+    amount,
+    reward,
+    expiresAt: Date.now() + 240000
+  };
+
+  if (serverRef) serverRef.child('orders/' + id).set(ordData);
+  else worldState.orders[id] = ordData;
+}
+</script>
+</body>
+</html>
