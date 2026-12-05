@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>سيادة الحناكية | النسخة الأسطورية الحية</title>
+<style>
+  :root {
+    --bg-dark: #090c10;
+    --panel-bg: rgba(16, 22, 30, 0.94);
+    --panel-border: rgba(212, 175, 55, 0.25);
+    --gold: #d4af37;
+    --gold-bright: #f5d061;
+    --emerald: #10b981;
+    --crimson: #ef4444;
+    --amber: #f59e0b;
+    --sky: #38bdf8;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --card-bg: rgba(24, 33, 45, 0.85);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-dark);
+    color: var(--text-main);
+  }
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    touch-action: none;
+    z-index: 1;
+  }
+  /* Top HUD */
+  .top-hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    padding: env(safe-area-inset-top, 8px) 10px 8px;
+    background: linear-gradient(180deg, rgba(9,12,16,0.95) 0%, rgba(9,12,16,0.65) 75%, transparent 100%);
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .stat-pill {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .stat-pill span.val { color: var(--gold-bright); }
+  .stat-pill span.sub { color: var(--text-muted); font-size: 10px; font-weight: 500; }
+  .hud-btn {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    color: var(--text-main);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .hud-btn:active { transform: scale(0.96); }
+  .ticker-bar {
+    background: rgba(13, 19, 26, 0.85);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--sky);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: auto;
+  }
+  /* Contextual Dynamic Action Drawer (Appears ONLY when touching map elements / encounters) */
+  #contextSheet {
+    position: fixed;
+    bottom: 68px;
+    left: 10px;
+    right: 10px;
+    z-index: 15;
+    background: var(--panel-bg);
+    border: 1px solid var(--gold);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.75);
+    backdrop-filter: blur(14px);
+    transform: translateY(140%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+  #contextSheet.active {
+    transform: translateY(0);
+  }
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding-bottom: 6px;
+  }
+  .sheet-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+  .close-x {
+    background: rgba(255,255,255,0.08);
+    border: none;
+    color: #fff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  /* Bottom Dock */
+  .bottom-dock {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    background: rgba(11, 15, 21, 0.96);
+    border-top: 1px solid var(--panel-border);
+    padding: 6px 6px calc(env(safe-area-inset-bottom, 6px) + 4px);
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    backdrop-filter: blur(12px);
+  }
+  .dock-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--text-muted);
+    padding: 6px 2px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .dock-tab.active {
+    background: rgba(212, 175, 55, 0.14);
+    border-color: rgba(212, 175, 55, 0.45);
+    color: var(--gold-bright);
+  }
+  /* Full Modal Overlay for Deep Systems */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(5, 8, 12, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-panel {
+    width: 100%;
+    max-width: 680px;
+    height: 82vh;
+    background: #0f151e;
+    border-top: 2px solid var(--gold);
+    border-radius: 22px 22px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: slideUp 0.25s ease-out;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-head {
+    padding: 14px 16px;
+    background: rgba(20, 28, 38, 0.95);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-body {
+    padding: 14px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .card-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-gold { background: linear-gradient(135deg, #d4af37, #b48a1e); color: #090c10; }
+  .btn-green { background: var(--emerald); color: #052e16; }
+  .btn-red { background: var(--crimson); color: #fff; }
+  .btn-sky { background: var(--sky); color: #082f49; }
+  .btn-dark { background: rgba(255,255,255,0.09); color: var(--text-main); border: 1px solid rgba(255,255,255,0.12); }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .badge-green { background: rgba(16,185,129,0.18); color: #34d399; }
+  .badge-red { background: rgba(239,68,68,0.18); color: #f87171; }
+  .badge-gold { background: rgba(212,175,55,0.2); color: var(--gold-bright); }
+  .badge-sky { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+  .progress-bar {
+    width: 100%;
+    height: 7px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--emerald));
+    transition: width 0.3s;
+  }
+  input, select, textarea {
+    background: rgba(9, 12, 16, 0.9);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    width: 100%;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  /* Login / Server Gate */
+  #authGate {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: radial-gradient(circle at top, #182232 0%, #07090d 75%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .auth-box {
+    width: 100%;
+    max-width: 420px;
+    background: rgba(16, 22, 30, 0.96);
+    border: 1px solid var(--gold);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .toast-wrap {
+    position: fixed;
+    top: 96px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 90%;
+    max-width: 400px;
+    pointer-events: none;
+  }
+  .toast {
+    background: rgba(15, 23, 34, 0.95);
+    border-right: 4px solid var(--gold);
+    color: #fff;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    animation: fadeInDown 0.2s ease;
+  }
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hint-pill {
+    position: fixed;
+    bottom: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9;
+    background: rgba(15, 22, 32, 0.82);
+    border: 1px solid rgba(212,175,55,0.3);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- Auth & Server Selection Gate -->
+<div id="authGate">
+  <div class="auth-box">
+    <div style="text-align:center;">
+      <div style="font-size:22px;font-weight:900;color:var(--gold-bright);">سيادة الحناكية</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">عالم حيّ • خريطة تفاعلية باللمس والسحب • اقتصاد ومناورات</div>
+    </div>
+    <div>
+      <label style="font-size:12px;color:var(--text-muted);">اسمك في السيرفر</label>
+      <input id="playerNameInput" type="text" placeholder="اكتب اسمك أو لقبك..." maxlength="18">
+    </div>
+    <div>
+      <label style="font-size:12px;color:var(--text-muted);">اختر السيرفر أو اكتب رمز سيرفر خاص مع أخوياك</label>
+      <div class="grid-2" style="margin-top:4px;">
+        <select id="serverPreset">
+          <option value="hanakiyah-1">سيرفر الحناكية الرئيسي #1</option>
+          <option value="hanakiyah-2">سيرفر التحدي والنخبة #2</option>
+          <option value="badareen-vip">سيرفر البدارين المفتوح #3</option>
+          <option value="custom">سيرفر خاص (اكتب الرمز)</option>
+        </select>
+        <input id="customServerInput" type="text" placeholder="رمز السيرفر الخاص" value="hanakiyah-1">
+      </div>
+    </div>
+    <div style="background:rgba(255,255,255,0.04);padding:10px;border-radius:12px;font-size:11px;color:var(--text-muted);line-height:1.6;">
+      <strong style="color:var(--gold-bright);">طريقة اللعب على الخريطة:</strong><br>
+      • اسحب الخريطة بإصبعك للتنقل، وقرّب بإصبعين (Zoom).<br>
+      • المس أي منطقة لتفحص ولاءها، نفطها، وجماركها.<br>
+      • المس أي قافلة أو وحدة عسكرية واسحب خط مسارها مباشرة على الأرض!
+    </div>
+    <button class="btn btn-gold" style="padding:12px;font-size:14px;" onclick="Game.enterWorld()">دخول العالم الحي</button>
+  </div>
+</div>
+
+<!-- Live Canvas World -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top HUD -->
+<div class="top-hud" id="topHud" style="display:none;">
+  <div class="hud-row">
+    <div class="stat-pill">
+      <span>السيولة:</span>
+      <span class="val" id="hudCash">0</span>
+      <span class="sub">ر.س</span>
+    </div>
+    <div class="stat-pill">
+      <span>النفط:</span>
+      <span class="val" id="hudOil" style="color:#38bdf8;">0</span>
+      <span class="sub">برميل</span>
+    </div>
+    <div class="stat-pill">
+      <span>Lv.<b id="hudLvl">1</b></span>
+      <span class="sub">هيبة <b id="hudPrestige" style="color:var(--gold-bright);">0</b></span>
+    </div>
+    <button class="hud-btn" id="soundBtn" onclick="AudioEngine.toggle()">صوت: شغال</button>
+  </div>
+  <div class="hud-row">
+    <div class="stat-pill" style="flex:1;justify-content:space-between;">
+      <span id="hudWeather" style="color:#fbbf24;">الطقس: صحو نهار</span>
+      <span id="hudSurvival" style="color:#34d399;">الجاهزية: 100%</span>
+      <span id="hudServerTag" style="color:var(--text-muted);font-size:10px;">#hanakiyah-1</span>
+    </div>
+    <button class="hud-btn" style="border-color:rgba(239,68,68,0.4);color:#fca5a5;" onclick="Game.leaveServer()">تغيير السيرفر</button>
+  </div>
+  <div class="ticker-bar" id="liveTicker">جاري الاتصال بعالم الحناكية الحي ومزامنة حركة القوافل والأسواق...</div>
+</div>
+
+<div class="hint-pill" id="mapHint" style="display:none;">المس أي قافلة أو وحدة واسحب مسارها على الخريطة • المس منطقة للتفاصيل</div>
+
+<!-- Toast Notifications -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- Contextual Bottom Sheet for Map Interactions -->
+<div id="contextSheet">
+  <div class="sheet-header">
+    <div class="sheet-title" id="sheetTitle">تفاصيل الموقع</div>
+    <button class="close-x" onclick="UI.closeContext()">✕</button>
+  </div>
+  <div id="sheetContent"></div>
+</div>
+
+<!-- Bottom Navigation Dock -->
+<div class="bottom-dock" id="bottomDock" style="display:none;">
+  <button class="dock-tab active" data-tab="map" onclick="UI.switchTab('map')">
+    <span>الخريطة</span>
+  </button>
+  <button class="dock-tab" data-tab="garage" onclick="UI.switchTab('garage')">
+    <span>القراج والنقل</span>
+  </button>
+  <button class="dock-tab" data-tab="army" onclick="UI.switchTab('army')">
+    <span>القيادة والجيش</span>
+  </button>
+  <button class="dock-tab" data-tab="market" onclick="UI.switchTab('market')">
+    <span>السوق والنفط</span>
+  </button>
+  <button class="dock-tab" data-tab="council" onclick="UI.switchTab('council')">
+    <span>الهوامير والصفقات</span>
+  </button>
+  <button class="dock-tab" data-tab="profile" onclick="UI.switchTab('profile')">
+    <span>السرفايفل والمهام</span>
+  </button>
+</div>
+
+<!-- Deep System Modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) UI.switchTab('map')">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <div style="font-size:16px;font-weight:900;color:var(--gold-bright);" id="modalTitle">النظام</div>
+      <button class="close-x" onclick="UI.switchTab('map')">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ *  سيادة الحناكية (SOVEREIGNTY OF AL-HANAKIYAH) - MEGA LIVE EDITION
+ *  محرك عالم مفتوح تفاعلي باللمس والسحب، سلاسل إمداد، جمارك، جيش، بورصة ومجلس هوامير
+ *  يعمل بالكامل على متصفح الجوال (iPhone Safari) مع مزامنة Firebase + localStorage
+ * ============================================================================
+ */
+
+/* ----------------------------------------------------------------------------
+   1. إعدادات السيرفر والمزامنة السحابية (Firebase Realtime REST + LocalStorage)
+   ---------------------------------------------------------------------------- */
+const FIREBASE_DB_URL = "https://sooq-albadareen-default-rtdb.firebaseio.com";
+
+const StorageSync = {
+  serverId: "hanakiyah-1",
+  playerId: null,
+  lastSync: 0,
+  onlinePlayers: {},
+  serverEvents: [],
+  councilState: {
+    members: [],
+    votes: {},
+    activeDecree: null,
+    chat: []
+  },
+  deals: [],
+
+  init(serverId, playerName) {
+    this.serverId = (serverId || "hanakiyah-1").trim().replace(/[^a-zA-Z0-9_-]/g, "") || "hanakiyah-1";
+    let savedId = localStorage.getItem("hanakiyah_pid");
+    if (!savedId) {
+      savedId = "p_" + Math.random().toString(36).substring(2, 10) + "_" + Date.now().toString(36);
+      localStorage.setItem("hanakiyah_pid", savedId);
+    }
+    this.playerId = savedId;
+    localStorage.setItem("hanakiyah_last_server", this.serverId);
+    localStorage.setItem("hanakiyah_player_name", playerName);
+  },
+
+  getSaveKey() {
+    return `hanakiyah_save_${this.serverId}_${this.playerId}`;
+  },
+
+  saveLocal(state) {
+    try {
+      const payload = {
+        ...state,
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(this.getSaveKey(), JSON.stringify(payload));
+    } catch (e) {
+      console.warn("Local save warning:", e);
+    }
+  },
+
+  loadLocal() {
+    try {
+      const raw = localStorage.getItem(this.getSaveKey());
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async pushCloud(playerSummary) {
+    if (!FIREBASE_DB_URL) return;
+    try {
+      const url = `${FIREBASE_DB_URL}/worlds/${this.serverId}/players/${this.playerId}.json`;
+      await fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...playerSummary,
+          lastSeen: Date.now()
+        })
+      });
+    } catch (e) {
+      // Offline fallback works seamlessly via localStorage
+    }
+  },
+
+  async pullCloud() {
+    if (!FIREBASE_DB_URL) return;
+    try {
+      const url = `${FIREBASE_DB_URL}/worlds/${this.serverId}.json`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data) return;
+
+      const now = Date.now();
+      if (data.players) {
+        const active = {};
+        Object.entries(data.players).forEach(([id, p]) => {
+          if (p && now - (p.lastSeen || 0) < 1000 * 60 * 30) {
+            active[id] = p;
+          }
+        });
+        this.onlinePlayers = active;
+      }
+      if (data.events) {
+        const arr = Array.isArray(data.events) ? data.events : Object.values(data.events);
+        this.serverEvents = arr.filter(Boolean).sort((a, b) => b.time - a.time).slice(0, 35);
+      }
+      if (data.council) {
+        this.councilState = {
+          members: data.council.members || [],
+          votes: data.council.votes || {},
+          activeDecree: data.council.activeDecree || null,
+          chat: data.council.chat ? Object.values(data.council.chat).slice(-25) : []
+        };
+      }
+      if (data.deals) {
+        const dArr = Array.isArray(data.deals) ? data.deals : Object.values(data.deals);
+        this.deals = dArr.filter(d => d && d.status === "open" && now - d.createdAt < 1000 * 60 * 15);
+      }
+    } catch (e) {
+      // Silent offline resilience
+    }
+  },
+
+  async broadcastEvent(text, type = "info") {
+    const ev = {
+      id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      text,
+      type,
+      time: Date.now()
+    };
+    this.serverEvents.unshift(ev);
+    if (this.serverEvents.length > 35) this.serverEvents.pop();
+    UI.updateTicker(text);
+    if (!FIREBASE_DB_URL) return;
+    try {
+      await fetch(`${FIREBASE_DB_URL}/worlds/${this.serverId}/events/${ev.id}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(ev)
+      });
+    } catch (e) {}
+  },
+
+  async publishDeal(deal) {
+    this.deals.unshift(deal);
+    if (!FIREBASE_DB_URL) return;
+    try {
+      await fetch(`${FIREBASE_DB_URL}/worlds/${this.serverId}/deals/${deal.id}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(deal)
+      });
+    } catch (e) {}
+  },
+
+  async updateDeal(deal) {
+    const idx = this.deals.findIndex(d => d.id === deal.id);
+    if (idx !== -1) this.deals[idx] = deal;
+    if (!FIREBASE_DB_URL) return;
+    try {
+      await fetch(`${FIREBASE_DB_URL}/worlds/${this.serverId}/deals/${deal.id}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(deal)
+      });
+    } catch (e) {}
+  },
+
+  async sendCouncilChat(sender, text) {
+    const msg = { sender, text, time: Date.now() };
+    this.councilState.chat.push(msg);
+    if (!FIREBASE_DB_URL) return;
+    try {
+      await fetch(`${FIREBASE_DB_URL}/worlds/${this.serverId}/council/chat.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(msg)
+      });
+    } catch (e) {}
+  },
+
+  async castCouncilVote(voterId, candidateName) {
+    this.councilState.votes[voterId] = candidateName;
+    if (!FIREBASE_DB_URL) return;
+    try {
+      await fetch(`${FIREBASE_DB_URL}/worlds/${this.serverId}/council/votes/${voterId}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(candidateName)
+      });
+    } catch (e) {}
+  },
+
+  async setCouncilDecree(decree) {
+    this.councilState.activeDecree = decree;
+    if (!FIREBASE_DB_URL) return;
+    try {
+      await fetch(`${FIREBASE_DB_URL}/worlds/${this.serverId}/council/activeDecree.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(decree)
+      });
+    } catch (e) {}
+  }
+};
+
+/* ----------------------------------------------------------------------------
+   2. محرك المؤثرات الصوتية التفاعلية (Web Audio API بدون ملفات خارجية)
+   ---------------------------------------------------------------------------- */
+const AudioEngine = {
+  ctx: null,
+  enabled: true,
+
+  init() {
+    if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  },
+
+  toggle() {
+    this.enabled = !this.enabled;
+    const btn = document.getElementById("soundBtn");
+    if (btn) btn.textContent = this.enabled ? "صوت: شغال" : "صوت: مكتوم";
+    if (this.enabled) this.playTone(520, "sine", 0.08, 0.06);
+  },
+
+  playTone(freq = 440, type = "sine", duration = 0.12, gainVal = 0.06) {
+    if (!this.enabled) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {}
+  },
+
+  sfxSelect() { this.playTone(580, "triangle", 0.09, 0.05); },
+  sfxRoute()  { this.playTone(420, "sine", 0.14, 0.06); setTimeout(() => this.playTone(640, "sine", 0.12, 0.05), 70); },
+  sfxCash()   { this.playTone(740, "triangle", 0.1, 0.06); setTimeout(() => this.playTone(980, "triangle", 0.15, 0.06), 80); },
+  sfxAlert()  { this.playTone(240, "sawtooth", 0.18, 0.06); setTimeout(() => this.playTone(190, "sawtooth", 0.22, 0.06), 110); }
+};
+
+/* ----------------------------------------------------------------------------
+   3. البيانات الأساسية للعالم: المناطق الثمان، الطرق، المركبات، الجيش، الأسهم والمهارات
+   ---------------------------------------------------------------------------- */
+const WORLD_WIDTH = 2200;
+const WORLD_HEIGHT = 1600;
+
+const REGIONS_DATA = [
+  {
+    id: "kashar",
+    name: "كشر",
+    subtitle: "حوض النفط والآبار الشمالية",
+    x: 420, y: 310,
+    terrain: "oilfield",
+    baseOilProd: 18,
+    baseGoodsProd: 6,
+    customsRate: 0.08,
+    security: 72,
+    loyalty: 65,
+    owner: "محايد",
+    stockId: "KASHAR_OIL",
+    color: "#38bdf8",
+    description: "أغنى منابع النفط الخام في الشمال. السيطرة عليها أو تأمين خطوط الوايت منها يحدد سعر الطاقة في السيرفر."
+  },
+  {
+    id: "dhab",
+    name: "ضبع",
+    subtitle: "الممرات الجبلية ونقاط الكمين",
+    x: 920, y: 260,
+    terrain: "mountain",
+    baseOilProd: 5,
+    baseGoodsProd: 10,
+    customsRate: 0.14,
+    security: 48,
+    loyalty: 55,
+    owner: "محايد",
+    stockId: "SABK_IND",
+    color: "#f59e0b",
+    description: "تضاريس وعرة وممرات ضيقة تتطلب حراسة مشددة أو مناورات ذكية لتفادي التفتيش والكمائن."
+  },
+  {
+    id: "alwadi",
+    name: "الوادي",
+    subtitle: "القلب الزراعي والتموين الحيوي",
+    x: 1460, y: 340,
+    terrain: "valley",
+    baseOilProd: 4,
+    baseGoodsProd: 24,
+    customsRate: 0.05,
+    security: 80,
+    loyalty: 75,
+    owner: "محايد",
+    stockId: "HUMAIDANIYA",
+    color: "#10b981",
+    description: "سلة الغذاء والتموين والمواشي. أي حصار على الوادي يرفع تكلفة صيانة الجيوش في كل المناطق."
+  },
+  {
+    id: "tashaleeh",
+    name: "التشاليح",
+    subtitle: "سوق القطع والتعديل والصفقات الخفية",
+    x: 560, y: 780,
+    terrain: "industrial",
+    baseOilProd: 7,
+    baseGoodsProd: 16,
+    customsRate: 0.12,
+    security: 42,
+    loyalty: 60,
+    owner: "محايد",
+    stockId: "KHAMCO",
+    color: "#a855f7",
+    description: "مركز صيانة وتعديل الهلي ١٤ والدداسن، وبوابة الصفقات السريعة بعيداً عن أعين الرقابة."
+  },
+  {
+    id: "mughtara",
+    name: "المغترة",
+    subtitle: "المركز التجاري ومقر مجلس الهوامير",
+    x: 1120, y: 760,
+    terrain: "capital",
+    baseOilProd: 8,
+    baseGoodsProd: 20,
+    customsRate: 0.10,
+    security: 88,
+    loyalty: 70,
+    owner: "مجلس الهوامير",
+    stockId: "MUGHTARA_TRD",
+    color: "#d4af37",
+    description: "عاصمة المال والبورصة ومقر اجتماعات مجلس الهوامير. الضرائب هنا تمول مشاريع السيرفر."
+  },
+  {
+    id: "mafraq",
+    name: "مفرق النخيل",
+    subtitle: "عقدة الطرق والجمارك الرئيسية",
+    x: 1720, y: 790,
+    terrain: "oasis",
+    baseOilProd: 6,
+    baseGoodsProd: 18,
+    customsRate: 0.16,
+    security: 76,
+    loyalty: 68,
+    owner: "محايد",
+    stockId: "HUMAYDAN",
+    color: "#22c55e",
+    description: "تتقاطع فيه أغلب خطوط الإمداد. من يضبط بوابات مفرق النخيل يتحكم في رسوم العبور."
+  },
+  {
+    id: "afra",
+    name: "العفره",
+    subtitle: "الصحراء المفتوحة ومسارات التهريب السريع",
+    x: 740, y: 1260,
+    terrain: "desert",
+    baseOilProd: 12,
+    baseGoodsProd: 9,
+    customsRate: 0.04,
+    security: 38,
+    loyalty: 58,
+    owner: "محايد",
+    stockId: "KASHAR_OIL",
+    color: "#fb923c",
+    description: "كثبان ومسارات مفتوحة تناسب الهلي ١٤ السريعة والدرون الاستطلاعي لتجاوز نقاط التفتيش."
+  },
+  {
+    id: "suwaidra",
+    name: "الصويدرة",
+    subtitle: "البوابة الجنوبية ومخازن التصدير",
+    x: 1480, y: 1280,
+    terrain: "border",
+    baseOilProd: 11,
+    baseGoodsProd: 19,
+    customsRate: 0.11,
+    security: 74,
+    loyalty: 66,
+    owner: "محايد",
+    stockId: "MUGHTARA_TRD",
+    color: "#f43f5e",
+    description: "منفذ التصدير الجنوبي ومستودعات التخزين الكبرى. مثالية لتصريف شحنات الدنة والوايت بأعلى عائد."
+  }
+];
+
+// شبكة الطرق الواقعية بين المناطق (مع نقاط انحناء تضاريسية ووجود نقاط جمركية)
+const ROADS_DATA = [
+  { id: "r1", from: "kashar", to: "dhab", cpX: 670, cpY: 220, customs: true, risk: 0.28, label: "طريق الشمال الجبلي" },
+  { id: "r2", from: "kashar", to: "tashaleeh", cpX: 430, cpY: 550, customs: false, risk: 0.22, label: "درب الحرة" },
+  { id: "r3", from: "dhab", to: "alwadi", cpX: 1190, cpY: 240, customs: true, risk: 0.24, label: "ممر الوادي الأعلى" },
+  { id: "r4", from: "dhab", to: "mughtara", cpX: 1050, cpY: 510, customs: true, risk: 0.20, label: "الخط السلطاني" },
+  { id: "r5", from: "alwadi", to: "mafraq", cpX: 1640, cpY: 540, customs: false, risk: 0.15, label: "طريق البساتين" },
+  { id: "r6", from: "tashaleeh", to: "mughtara", cpX: 840, cpY: 730, customs: true, risk: 0.25, label: "طريق الصناعية" },
+  { id: "r7", from: "mughtara", to: "mafraq", cpX: 1420, cpY: 820, customs: true, risk: 0.18, label: "شريان النخيل" },
+  { id: "r8", from: "tashaleeh", to: "afra", cpX: 590, cpY: 1030, customs: false, risk: 0.35, label: "مسار الكثبان" },
+  { id: "r9", from: "mughtara", to: "afra", cpX: 920, cpY: 1020, customs: false, risk: 0.30, label: "درب العفره" },
+  { id: "r10", from: "mughtara", to: "suwaidra", cpX: 1320, cpY: 1040, customs: true, risk: 0.20, label: "الطريق الجنوبي السريع" },
+  { id: "r11", from: "mafraq", to: "suwaidra", cpX: 1660, cpY: 1050, customs: true, risk: 0.19, label: "خط التصدير" },
+  { id: "r12", from: "afra", to: "suwaidra", cpX: 1110, cpY: 1340, customs: false, risk: 0.32, label: "الصحراوي الجنوبي" }
+];
+
+// كتالوج المركبات في القراج
+const VEHICLES_CATALOG = [
+  {
+    type: "hali14",
+    name: "هلي ١٤",
+    role: "نقل خفيف ومناورة سريعة",
+    price: 18000,
+    capacity: 40,
+    speed: 145,
+    fuelUse: 4,
+    stealth: 0.72,
+    cargoType: "goods",
+    desc: "خفيفة وسريعة جداً في الطرق الوعرة والصحراوية، مثالية لتجاوز التفتيش ونقل الشحنات العاجلة."
+  },
+  {
+    type: "dannah",
+    name: "دنه",
+    role: "نقل تجاري ثقيل",
+    price: 42000,
+    capacity: 130,
+    speed: 88,
+    fuelUse: 9,
+    stealth: 0.35,
+    cargoType: "goods",
+    desc: "عمود التجارة الثقيلة بين المناطق. حمولة ضخمة ترفع أرباح التوريد وتؤثر في أسعار السوق."
+  },
+  {
+    type: "wait",
+    name: "وايت",
+    role: "صهريج نقل النفط الخام",
+    price: 55000,
+    capacity: 160,
+    speed: 82,
+    fuelUse: 11,
+    stealth: 0.30,
+    cargoType: "oil",
+    desc: "مخصص لنقل براميل النفط من آبار كشر والعفره إلى مراكز التصدير والصناعة."
+  }
+];
+
+// كتالوج الوحدات العسكرية
+const MILITARY_CATALOG = [
+  {
+    type: "salbi",
+    name: "صلبي",
+    role: "مشاة وتثبيت نقاط",
+    price: 14000,
+    power: 28,
+    speed: 75,
+    upkeep: 450,
+    specialty: "تأمين المناطق ورفع الولاء والأمن",
+    desc: "قوة ميدانية مرنة لتثبيت السيطرة على المناطق وحراسة البوابات الجمركية."
+  },
+  {
+    type: "dadasn",
+    name: "دداسن",
+    role: "مدرعات وهجوم سريع",
+    price: 34000,
+    power: 62,
+    speed: 118,
+    upkeep: 1100,
+    specialty: "مرافقة القوافل واختراق الحصار",
+    desc: "تشكيل مدرع سريع يرافق قوافل الدنة والوايت أو يشن هجمات خاطفة على خطوط الخصم."
+  },
+  {
+    type: "rashidi",
+    name: "رشيدي",
+    role: "قوات خاصة وعمليات نوعية",
+    price: 52000,
+    power: 95,
+    speed: 125,
+    upkeep: 1650,
+    specialty: "كمائن دقيقة وفك الحصار",
+    desc: "نخبة العمليات الخاصة؛ تتفوق في المواجهات الحاسمة وتفكيك كمائن الطرق."
+  },
+  {
+    type: "drone",
+    name: "درون",
+    role: "استطلاع ودفاع جوي",
+    price: 46000,
+    power: 80,
+    speed: 175,
+    upkeep: 1300,
+    specialty: "كشف الخريطة وتأمين الأجواء",
+    desc: "تحلق بسرعة فائقة لكشف تحركات الخصوم، تقليل مخاطر الكمائن، وحماية الأسطول."
+  }
+];
+
+// أسهم البورصة الستة المرتبطة فعلياً بحركة المناطق والقوافل
+const STOCKS_DATA = [
+  { id: "KASHAR_OIL", name: "كشر للطاقة", sector: "نفط", basePrice: 120, price: 120, prev: 120, regionId: "kashar" },
+  { id: "MUGHTARA_TRD", name: "المغترة القابضة", sector: "تجارة", basePrice: 185, price: 185, prev: 185, regionId: "mughtara" },
+  { id: "SABK_IND", name: "سبك للصناعات", sector: "صناعة", basePrice: 95, price: 95, prev: 95, regionId: "dhab" },
+  { id: "KHAMCO", name: "خامكو للمعادن", sector: "تعدين", basePrice: 140, price: 140, prev: 140, regionId: "tashaleeh" },
+  { id: "HUMAYDAN", name: "حميدان اللوجستية", sector: "نقل", basePrice: 110, price: 110, prev: 110, regionId: "mafraq" },
+  { id: "HUMAIDANIYA", name: "الحميدانية للمواشي", sector: "تموين", basePrice: 78, price: 78, prev: 78, regionId: "alwadi" }
+];
+
+// شجرة المهارات والقدرات (Lv.1 - 100)
+const PERKS_TREE = [
+  { id: "p_route1", reqLvl: 2, name: "دليلة الدروب", branch: "النقل", desc: "+15% سرعة لجميع مركبات القراج", bonus: "speed" },
+  { id: "p_customs1", reqLvl: 5, name: "تصاريح دبلوماسية", branch: "الجمارك", desc: "-25% من رسوم نقاط التفتيش والجمارك", bonus: "customs" },
+  { id: "p_market1", reqLvl: 8, name: "قراءة الشارت", branch: "البورصة", desc: "عمولة تداول صفرية وعائد أرباح +8%", bonus: "market" },
+  { id: "p_army1", reqLvl: 12, name: "انضباط الميدان", branch: "الجيش", desc: "+20% قوة قتالية لوحدات صلبي ودداسن", bonus: "army" },
+  { id: "p_oil1", reqLvl: 16, name: "ضغط الآبار", branch: "النفط", desc: "+25% سعة تحميل الوايت وإنتاج النفط", bonus: "oil" },
+  { id: "p_stealth1", reqLvl: 22, name: "شبح العفره", branch: "المناورة", desc: "+20% نجاح تفادي الكمائن والتفتيش", bonus: "stealth" },
+  { id: "p_council1", reqLvl: 30, name: "ثقل الهوامير", branch: "النفوذ", desc: "صوتك في مجلس الهوامير يحسب بصوتين", bonus: "vote" },
+  { id: "p_legend1", reqLvl: 45, name: "هيبة الحناكية", branch: "السيادة", desc: "-30% تكلفة صيانة الجيش وزيادة الهيبة", bonus: "upkeep" }
+];
+
+/* ----------------------------------------------------------------------------
+   4. الحالة المركزية للعبة (Player & World State)
+   ---------------------------------------------------------------------------- */
+const State = {
+  player: {
+    id: "",
+    name: "قائد الحناكية",
+    cash: 115000,
+    oil: 60,
+    goods: 80,
+    level: 1,
+    xp: 0,
+    prestige: 15,
+    survival: 100,
+    reputation: 60,
+    inJail: false,
+    jailUntil: 0,
+    perks: [],
+    portfolio: {
+      KASHAR_OIL: 0,
+      MUGHTARA_TRD: 0,
+      SABK_IND: 0,
+      KHAMCO: 0,
+      HUMAYDAN: 0,
+      HUMAIDANIYA: 0
+    },
+    fleet: [], // { id, type, name, x, y, regionId, targetRegionId, path, progress, cargoType, cargoAmount, state, hp, speed, capacity, stealth, routeId }
+    army: []   // { id, type, name, x, y, regionId, targetRegionId, path, progress, mission, power, speed, hp, upkeep }
+  },
+  regions: JSON.parse(JSON.stringify(REGIONS_DATA)),
+  stocks: JSON.parse(JSON.stringify(STOCKS_DATA)),
+  weather: {
+    mode: "day", // day, dusk, night, sandstorm
+    label: "صحو نهار",
+    visibility: 1.0,
+    speedMult: 1.0,
+    timer: 0
+  },
+  camera: {
+    x: 1100,
+    y: 780,
+    zoom: 0.72,
+    minZoom: 0.42,
+    maxZoom: 1.75
+  },
+  selection: null, // { kind: 'region'|'vehicle'|'army'|'road', id }
+  dragRoute: null, // { entityKind, entityId, startX, startY, currX, currY, snapRegionId }
+  activeEncounter: null, // Live tactical/negotiation popup when units meet or hit customs
+  particles: []
+};
+
+/* ----------------------------------------------------------------------------
+   5. المحرك الرئيسي للمنطق، الحركة، الاشتباكات، والاقتصاد الحي
+   ---------------------------------------------------------------------------- */
+const Game = {
+  lastFrame: 0,
+  syncAccumulator: 0,
+  marketAccumulator: 0,
+  weatherAccumulator: 0,
+  upkeepAccumulator: 0,
+  running: false,
+
+  enterWorld() {
+    const nameInput = document.getElementById("playerNameInput").value.trim();
+    const preset = document.getElementById("serverPreset").value;
+    const custom = document.getElementById("customServerInput").value.trim();
+    const serverId = preset === "custom" ? (custom || "hanakiyah-1") : preset;
+    const playerName = nameInput || localStorage.getItem("hanakiyah_player_name") || ("ذيب_" + Math.floor(100 + Math.random() * 899));
+
+    StorageSync.init(serverId, playerName);
+    AudioEngine.init();
+    AudioEngine.sfxRoute();
+
+    const saved = StorageSync.loadLocal();
+    if (saved && saved.player) {
+      State.player = { ...State.player, ...saved.player };
+      if (saved.regions) State.regions = saved.regions;
+      if (saved.stocks) State.stocks = saved.stocks;
+      UI.toast(`أهلاً بعودتك يا ${State.player.name} إلى ${serverId}`);
+    } else {
+      State.player.id = StorageSync.playerId;
+      State.player.name = playerName;
+      // منح اللاعب أسطول بداية حي على الخريطة ليتفاعل معه فوراً باللمس والسحب
+      this.spawnInitialAssets();
+      StorageSync.broadcastEvent(`انضم القائد (${playerName}) إلى عالم الحناكية!`, "join");
+      UI.toast(`تم تأسيس مقرك في الحناكية! اسحب قافلتك على الخريطة للبدء`);
+    }
+
+    State.player.id = StorageSync.playerId;
+    State.player.name = playerName;
+
+    document.getElementById("authGate").style.display = "none";
+    document.getElementById("topHud").style.display = "flex";
+    document.getElementById("bottomDock").style.display = "grid";
+    document.getElementById("mapHint").style.display = "block";
+    document.getElementById("hudServerTag").textContent = `#${StorageSync.serverId}`;
+
+    MapRenderer.init();
+    this.running = true;
+    this.lastFrame = performance.now();
+    StorageSync.pullCloud();
+    requestAnimationFrame((t) => this.loop(t));
+  },
+
+  leaveServer() {
+    StorageSync.saveLocal({ player: State.player, regions: State.regions, stocks: State.stocks });
+    this.running = false;
+    document.getElementById("authGate").style.display = "flex";
+    document.getElementById("topHud").style.display = "none";
+    document.getElementById("bottomDock").style.display = "none";
+    document.getElementById("mapHint").style.display = "none";
+    UI.closeContext();
+    UI.switchTab("map");
+  },
+
+  spawnInitialAssets() {
+    const startReg = State.regions.find(r => r.id === "mughtara");
+    const oilReg = State.regions.find(r => r.id === "kashar");
+    State.player.fleet = [
+      {
+        id: "v_init_1",
+        type: "hali14",
+        name: "هلي ١٤ - طليعة",
+        x: startReg.x + 28,
+        y: startReg.y + 18,
+        regionId: "mughtara",
+        targetRegionId: null,
+        cargoType: "goods",
+        cargoAmount: 35,
+        state: "idle",
+        hp: 100,
+        speed: 145,
+        capacity: 40,
+        stealth: 0.72
+      },
+      {
+        id: "v_init_2",
+        type: "wait",
+        name: "وايت - صهريج الشمال",
+        x: oilReg.x - 24,
+        y: oilReg.y + 22,
+        regionId: "kashar",
+        targetRegionId: null,
+        cargoType: "oil",
+        cargoAmount: 110,
+        state: "idle",
+        hp: 100,
+        speed: 82,
+        capacity: 160,
+        stealth: 0.30
+      }
+    ];
+    State.player.army = [
+      {
+        id: "a_init_1",
+        type: "dadasn",
+        name: "سرية دداسن الأولى",
+        x: startReg.x - 32,
+        y: startReg.y - 20,
+        regionId: "mughtara",
+        targetRegionId: null,
+        mission: "patrol",
+        power: 62,
+        speed: 118,
+        hp: 100,
+        upkeep: 1100
+      }
+    ];
+  },
+
+  hasPerk(id) {
+    return State.player.perks.includes(id);
+  },
+
+  gainXP(amount) {
+    State.player.xp += amount;
+    const needed = State.player.level * 120;
+    if (State.player.xp >= needed && State.player.level < 100) {
+      State.player.xp -= needed;
+      State.player.level += 1;
+      State.player.prestige += 5;
+      AudioEngine.sfxCash();
+      UI.toast(`ترقية مستوى! وصلت إلى Lv.${State.player.level} (+5 هيبة)`);
+      StorageSync.broadcastEvent(`ارتقى (${State.player.name}) إلى المستوى ${State.player.level}!`, "level");
+    }
+  },
+
+  loop(now) {
+    if (!this.running) return;
+    const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
+    this.lastFrame = now;
+
+    this.updateEntities(dt);
+    this.updateTimers(dt);
+    MapRenderer.render();
+    UI.updateTopHud();
+
+    requestAnimationFrame((t) => this.loop(t));
+  },
+
+  updateTimers(dt) {
+    this.marketAccumulator += dt;
+    this.weatherAccumulator += dt;
+    this.upkeepAccumulator += dt;
+    this.syncAccumulator += dt;
+
+    // تحديث السجن إن وجد
+    if (State.player.inJail && Date.now() >= State.player.jailUntil) {
+      State.player.inJail = false;
+      UI.toast("انتهت مدة التوقيف وتم الإفراج عنك!");
+    }
+
+    // تحديث أسعار السوق بناءً على وضع المناطق والإمداد كل 6 ثوانٍ
+    if (this.marketAccumulator >= 6) {
+      this.marketAccumulator = 0;
+      this.tickMarketAndRegions();
+    }
+
+    // تغير الطقس والوقت كل 35 ثانية
+    if (this.weatherAccumulator >= 35) {
+      this.weatherAccumulator = 0;
+      this.cycleWeather();
+    }
+
+    // صيانة الجيش واستهلاك السرفايفل كل 25 ثانية
+    if (this.upkeepAccumulator >= 25) {
+      this.upkeepAccumulator = 0;
+      this.tickUpkeepAndSurvival();
+    }
+
+    // حفظ تلقائي ومزامنة سحابية كل 10 ثوانٍ
+    if (this.syncAccumulator >= 10) {
+      this.syncAccumulator = 0;
+      StorageSync.saveLocal({ player: State.player, regions: State.regions, stocks: State.stocks });
+      StorageSync.pushCloud({
+        id: State.player.id,
+        name: State.player.name,
+        level: State.player.level,
+        prestige: State.player.prestige,
+        cash: Math.round(State.player.cash),
+        fleetCount: State.player.fleet.length,
+        armyCount: State.player.army.length
+      });
+      StorageSync.pullCloud();
+    }
+  },
+
+  cycleWeather() {
+    const modes = [
+      { mode: "day", label: "صحو نهار", visibility: 1.0, speedMult: 1.0 },
+      { mode: "dusk", label: "غروب ذهبي", visibility: 0.88, speedMult: 0.96 },
+      { mode: "night", label: "ليل هادئ", visibility: 0.72, speedMult: 0.90 },
+      { mode: "sandstorm", label: "عاصفة غبار", visibility: 0.55, speedMult: 0.78 }
+    ];
+    const next = modes[Math.floor(Math.random() * modes.length)];
+    State.weather = { ...next, timer: 0 };
+    UI.toast(`تغيّر الجو في الحناكية: ${next.label}`);
+  },
+
+  tickMarketAndRegions() {
+    const decree = StorageSync.councilState.activeDecree;
+    State.stocks.forEach(st => {
+      st.prev = st.price;
+      const reg = State.regions.find(r => r.id === st.regionId);
+      const secFactor = reg ? (reg.security - 60) * 0.0012 : 0;
+      const noise = (Math.random() - 0.48) * 0.07;
+      let decreeBoost = 0;
+      if (decree && decree.stockId === st.id && Date.now() < decree.expiresAt) {
+        decreeBoost = decree.direction * 0.035;
+      }
+      const change = 1 + noise + secFactor + decreeBoost;
+      st.price = Math.max(18, Math.round(st.price * change * 10) / 10);
+    });
+
+    // إنتاج النفط والبضائع للمناطق المملوكة للاعب
+    State.regions.forEach(r => {
+      if (r.owner === State.player.name) {
+        const oilMult = this.hasPerk("p_oil1") ? 1.25 : 1;
+        State.player.oil += Math.round(r.baseOilProd * 0.35 * oilMult);
+        State.player.goods += Math.round(r.baseGoodsProd * 0.35);
+      }
+    });
+
+    if (UI.currentTab === "market") UI.renderModalContent("market");
+  },
+
+  tickUpkeepAndSurvival() {
+    // صيانة وحدات الجيش
+    let totalUpkeep = 0;
+    State.player.army.forEach(u => {
+      totalUpkeep += u.upkeep;
+    });
+    if (this.hasPerk("p_legend1")) totalUpkeep = Math.round(totalUpkeep * 0.7);
+
+    if (totalUpkeep > 0) {
+      if (State.player.cash >= totalUpkeep) {
+        State.player.cash -= totalUpkeep;
+      } else {
+        State.player.survival = Math.max(20, State.player.survival - 8);
+        UI.toast("تحذير: السيولة لا تكفي لصيانة الجيش! الجاهزية تتراجع.");
+      }
+    }
+    // استهلاك الجاهزية التدريجي
+    State.player.survival = Math.max(15, State.player.survival - 2);
+  },
+
+  /* --------------------------------------------------------------------------
+     حركة القوافل والجيوش الحية على الخريطة ونقاط التفتيش والمواجهات
+     -------------------------------------------------------------------------- */
+  updateEntities(dt) {
+    const speedPerk = this.hasPerk("p_route1") ? 1.15 : 1.0;
+    const weatherMult = State.weather.speedMult;
+
+    // 1. تحديث حركة المركبات
+    State.player.fleet.forEach(v => {
+      if (v.state !== "moving" || !v.targetRegionId) return;
+      const target = State.regions.find(r => r.id === v.targetRegionId);
+      if (!target) { v.state = "idle"; return; }
+
+      const dx = target.x - v.x;
+      const dy = target.y - v.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 16) {
+        this.onVehicleArrive(v, target);
+      } else {
+        const moveStep = (v.speed * 0.42 * speedPerk * weatherMult) * dt;
+        v.x += (dx / dist) * moveStep;
+        v.y += (dy / dist) * moveStep;
+
+        // فحص عبور نقطة تفتيش/جمارك في منتصف المسار (مرة واحدة لكل رحلة)
+        if (!v.customsChecked && v.legStartDist && dist < v.legStartDist * 0.52) {
+          v.customsChecked = true;
+          this.triggerRouteCheckpoint(v, target);
+        }
+      }
+    });
+
+    // 2. تحديث حركة الوحدات العسكرية
+    State.player.army.forEach(u => {
+      if (!u.targetRegionId) return;
+      const target = State.regions.find(r => r.id === u.targetRegionId);
+      if (!target) { u.targetRegionId = null; return; }
+
+      const dx = target.x - u.x;
+      const dy = target.y - u.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < 22) {
+        this.onArmyArrive(u, target);
+      } else {
+        const moveStep = (u.speed * 0.44 * weatherMult) * dt;
+        u.x += (dx / dist) * moveStep;
+        u.y += (dy / dist) * moveStep;
+      }
+    });
+
+    // تحديث الجسيمات البصرية (دخان/إشارات اشتباك/وصول)
+    for (let i = State.particles.length - 1; i >= 0; i--) {
+      const p = State.particles[i];
+      p.life -= dt;
+      p.r += dt * 36;
+      if (p.life <= 0) State.particles.splice(i, 1);
+    }
+  },
+
+  spawnPulse(x, y, color = "#d4af37") {
+    State.particles.push({ x, y, r: 8, color, life: 0.9 });
+  },
+
+  dispatchVehicle(vehicleId, targetRegionId) {
+    if (State.player.inJail) {
+      UI.toast("أنت موقوف حالياً! ادفع الكفالة أو انتظر انتهاء المدة.");
+      return;
+    }
+    const v = State.player.fleet.find(item => item.id === vehicleId);
+    const target = State.regions.find(r => r.id === targetRegionId);
+    if (!v || !target) return;
+    if (v.regionId === targetRegionId && v.state === "idle") {
+      UI.toast("المركبة موجودة أصلاً في هذه المنطقة!");
+      return;
+    }
+
+    // تلقائياً تحميل حمولة إن كانت فارغة وتتوفر موارد
+    if (v.cargoAmount <= 0) {
+      if (v.cargoType === "oil" && State.player.oil > 0) {
+        const load = Math.min(v.capacity, State.player.oil);
+        State.player.oil -= load;
+        v.cargoAmount = load;
+      } else if (v.cargoType === "goods" && State.player.goods > 0) {
+        const load = Math.min(v.capacity, State.player.goods);
+        State.player.goods -= load;
+        v.cargoAmount = load;
+      }
+    }
+
+    v.targetRegionId = targetRegionId;
+    v.state = "moving";
+    v.customsChecked = false;
+    v.legStartDist = Math.hypot(target.x - v.x, target.y - v.y);
+    AudioEngine.sfxRoute();
+    this.spawnPulse(v.x, v.y, "#38bdf8");
+    UI.toast(`انطلقت (${v.name}) نحو ${target.name} بحمولة ${v.cargoAmount}`);
+    UI.closeContext();
+  },
+
+  triggerRouteCheckpoint(vehicle, targetRegion) {
+    // هل توجد وحدة عسكرية مرافقة قريبة؟
+    const hasEscort = State.player.army.some(a => Math.hypot(a.x - vehicle.x, a.y - vehicle.y) < 130);
+    const stealthBonus = this.hasPerk("p_stealth1") ? 0.2 : 0;
+    const riskChance = Math.max(0.08, (1 - (vehicle.stealth + stealthBonus)) * (hasEscort ? 0.45 : 0.85));
+
+    if (Math.random() < riskChance && vehicle.cargoAmount > 0) {
+      // إيقاف مؤقت وعرض قرار تفاعلي حي للمناورة أو التفاوض!
+      vehicle.state = "paused";
+      AudioEngine.sfxAlert();
+      this.spawnPulse(vehicle.x, vehicle.y, "#ef4444");
+      UI.openTacticalEncounter(vehicle, targetRegion, hasEscort);
+    }
+  },
+
+  resolveEncounter(vehicleId, choice) {
+    const v = State.player.fleet.find(item => item.id === vehicleId);
+    if (!v) return;
+    const target = State.regions.find(r => r.id === v.targetRegionId);
+    const customsDisc = this.hasPerk("p_customs1") ? 0.75 : 1.0;
+
+    if (choice === "pay") {
+      const fee = Math.round(v.cargoAmount * 65 * customsDisc);
+      if (State.player.cash >= fee) {
+        State.player.cash -= fee;
+        v.state = "moving";
+        UI.toast(`تم دفع رسوم العبور (${fee.toLocaleString()} ر.س) واستكملت القافلة طريقها.`);
+      } else {
+        UI.toast("سيولتك لا تكفي لدفع الرسوم! جرّب المناورة.");
+        return;
+      }
+    } else if (choice === "maneuver") {
+      const success = Math.random() < (v.stealth + (this.hasPerk("p_stealth1") ? 0.22 : 0.08));
+      if (success) {
+        v.state = "moving";
+        this.gainXP(35);
+        AudioEngine.sfxCash();
+        UI.toast("مناورة أسطورية! تجاوزت التفتيش بدون دفع أي رسوم (+35 XP)");
+      } else {
+        const lost = Math.round(v.cargoAmount * 0.35);
+        v.cargoAmount = Math.max(0, v.cargoAmount - lost);
+        v.state = "moving";
+        UI.toast(`انكشفت المناورة! تمت مصادرة ${lost} وحدة من الحمولة.`);
+      }
+    } else if (choice === "reroute") {
+      // تحويل المسار إلى أقرب منطقة بديلة آمنة
+      const alt = State.regions.find(r => r.id !== v.regionId && r.id !== v.targetRegionId);
+      if (alt) {
+        v.targetRegionId = alt.id;
+        v.state = "moving";
+        UI.toast(`تم تغيير وجهة القافلة فوراً إلى (${alt.name}) لتفادي الخطر!`);
+      }
+    }
+    UI.closeContext();
+  },
+
+  onVehicleArrive(v, region) {
+    v.x = region.x + (Math.random() * 34 - 17);
+    v.y = region.y + (Math.random() * 34 - 17);
+    v.regionId = region.id;
+    v.targetRegionId = null;
+    v.state = "idle";
+    this.spawnPulse(region.x, region.y, "#10b981");
+
+    if (v.cargoAmount > 0) {
+      const unitVal = v.cargoType === "oil" ? 240 : 185;
+      const loyaltyBonus = 1 + (region.loyalty - 50) * 0.004;
+      const payout = Math.round(v.cargoAmount * unitVal * loyaltyBonus);
+      State.player.cash += payout;
+      region.loyalty = Math.min(100, region.loyalty + 3);
+      this.gainXP(25 + Math.round(v.cargoAmount * 0.2));
+      AudioEngine.sfxCash();
+
+      // تأثير الإمداد الحقيقي على سهم المنطقة
+      const linkedStock = State.stocks.find(s => s.id === region.stockId);
+      if (linkedStock) {
+        linkedStock.price = Math.round((linkedStock.price * 1.025) * 10) / 10;
+      }
+
+      UI.toast(`وصلت (${v.name}) إلى ${region.name}! عائد التوريد: +${payout.toLocaleString()} ر.س`);
+      v.cargoAmount = 0;
+    } else {
+      UI.toast(`وصلت (${v.name}) إلى ${region.name}`);
+    }
+  },
+
+  dispatchArmy(armyId, targetRegionId, mission = "capture") {
+    if (State.player.inJail) {
+      UI.toast("أنت موقوف حالياً! لا يمكنك إصدار أوامر عسكرية.");
+      return;
+    }
+    const u = State.player.army.find(item => item.id === armyId);
+    const target = State.regions.find(r => r.id === targetRegionId);
+    if (!u || !target) return;
+
+    u.targetRegionId = targetRegionId;
+    u.mission = mission;
+    AudioEngine.sfxRoute();
+    this.spawnPulse(u.x, u.y, "#f59e0b");
+    UI.toast(`تحركت (${u.name}) نحو ${target.name} لتنفيذ مهمة: ${mission === "capture" ? "بسط النفوذ" : "تأمين وحراسة"}`);
+    UI.closeContext();
+  },
+
+  onArmyArrive(u, region) {
+    u.x = region.x - 24 + (Math.random() * 20 - 10);
+    u.y = region.y - 24 + (Math.random() * 20 - 10);
+    u.regionId = region.id;
+    u.targetRegionId = null;
+    this.spawnPulse(region.x, region.y, "#ef4444");
+
+    const armyBonus = this.hasPerk("p_army1") ? 1.2 : 1.0;
+    const effectivePower = u.power * armyBonus;
+
+    if (u.mission === "capture") {
+      if (region.owner === State.player.name) {
+        region.security = Math.min(100, region.security + 8);
+        UI.toast(`عززت (${u.name}) دفاعات منطقتك (${region.name})`);
+      } else if (effectivePower >= region.security * 0.72) {
+        const oldOwner = region.owner;
+        region.owner = State.player.name;
+        region.security = Math.min(95, Math.round(effectivePower));
+        region.loyalty = Math.max(45, region.loyalty - 5);
+        State.player.prestige += 8;
+        this.gainXP(65);
+        AudioEngine.sfxCash();
+        UI.toast(`تم بسط السيادة على (${region.name})! (+8 هيبة)`);
+        StorageSync.broadcastEvent(`بسط (${State.player.name}) سيطرته على منطقة (${region.name}) بعد انتزاعها من (${oldOwner})!`, "war");
+      } else {
+        u.hp = Math.max(25, u.hp - 30);
+        AudioEngine.sfxAlert();
+        UI.toast(`مقاومة شرسة في (${region.name})! تحتاج قوة أكبر أو دعم إضافي.`);
+      }
+    } else {
+      region.security = Math.min(100, region.security + 10);
+      region.loyalty = Math.min(100, region.loyalty + 6);
+      this.gainXP(20);
+      UI.toast(`تتمركز (${u.name}) الآن لحماية وتأمين (${region.name})`);
+    }
+  }
+};
+
+/* ----------------------------------------------------------------------------
+   6. محرك رسم الخريطة الحية والتفاعل باللمس والسحب (Canvas Renderer + Touch Gestures)
+   ---------------------------------------------------------------------------- */
+const MapRenderer = {
+  canvas: null,
+  ctx: null,
+  pointers: new Map(),
+  lastPinchDist: 0,
+  isPanning: false,
+  panStart: { x: 0, y: 0 },
+  camStart: { x: 0, y: 0 },
+  movedDistance: 0,
+
+  init() {
+    this.canvas = document.getElementById("gameCanvas");
+    this.ctx = this.canvas.getContext("2d");
+    this.resize();
+    window.addEventListener("resize", () => this.resize());
+    this.bindTouchEvents();
+  },
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = window.innerWidth * dpr;
+    this.canvas.height = window.innerHeight * dpr;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+
+  screenToWorld(sx, sy) {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    return {
+      x: (sx - cx) / State.camera.zoom + State.camera.x,
+      y: (sy - cy) / State.camera.zoom + State.camera.y
+    };
+  },
+
+  worldToScreen(wx, wy) {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    return {
+      x: (wx - State.camera.x) * State.camera.zoom + cx,
+      y: (wy - State.camera.y) * State.camera.zoom + cy
+    };
+  },
+
+  findEntityAt(wx, wy) {
+    // 1. فحص القوافل والمركبات أولاً
+    for (const v of State.player.fleet) {
+      if (Math.hypot(v.x - wx, v.y - wy) <= 32) {
+        return { kind: "vehicle", item: v };
+      }
+    }
+    // 2. فحص الوحدات العسكرية
+    for (const u of State.player.army) {
+      if (Math.hypot(u.x - wx, u.y - wy) <= 32) {
+        return { kind: "army", item: u };
+      }
+    }
+    // 3. فحص المناطق الثمان
+    for (const r of State.regions) {
+      if (Math.hypot(r.x - wx, r.y - wy) <= 68) {
+        return { kind: "region", item: r };
+      }
+    }
+    return null;
+  },
+
+  bindTouchEvents() {
+    const c = this.canvas;
+
+    c.addEventListener("pointerdown", (e) => {
+      c.setPointerCapture(e.pointerId);
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.movedDistance = 0;
+
+      if (this.pointers.size === 1) {
+        const wPos = this.screenToWorld(e.clientX, e.clientY);
+        const hit = this.findEntityAt(wPos.x, wPos.y);
+
+        // إذا لمس اللاعب مركبة أو وحدة عسكرية -> يبدأ سحب المسار مباشرة على الخريطة!
+        if (hit && (hit.kind === "vehicle" || hit.kind === "army")) {
+          State.dragRoute = {
+            entityKind: hit.kind,
+            entityId: hit.item.id,
+            startX: hit.item.x,
+            startY: hit.item.y,
+            currX: wPos.x,
+            currY: wPos.y,
+            snapRegionId: null
+          };
+          AudioEngine.sfxSelect();
+          return;
+        }
+
+        this.isPanning = true;
+        this.panStart = { x: e.clientX, y: e.clientY };
+        this.camStart = { x: State.camera.x, y: State.camera.y };
+      } else if (this.pointers.size === 2) {
+        State.dragRoute = null;
+        this.isPanning = false;
+        const pts = Array.from(this.pointers.values());
+        this.lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
+
+    c.addEventListener("pointermove", (e) => {
+      if (!this.pointers.has(e.pointerId)) return;
+      const prev = this.pointers.get(e.pointerId);
+      this.movedDistance += Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (State.dragRoute && this.pointers.size === 1) {
+        const wPos = this.screenToWorld(e.clientX, e.clientY);
+        State.dragRoute.currX = wPos.x;
+        State.dragRoute.currY = wPos.y;
+        // التقاط ذكي لأقرب منطقة عند السحب فوقها
+        let snap = null;
+        for (const r of State.regions) {
+          if (Math.hypot(r.x - wPos.x, r.y - wPos.y) < 75) {
+            snap = r.id;
+            State.dragRoute.currX = r.x;
+            State.dragRoute.currY = r.y;
+            break;
+          }
+        }
+        State.dragRoute.snapRegionId = snap;
+        return;
+      }
+
+      if (this.pointers.size === 1 && this.isPanning) {
+        const dx = (e.clientX - this.panStart.x) / State.camera.zoom;
+        const dy = (e.clientY - this.panStart.y) / State.camera.zoom;
+        State.camera.x = Math.max(150, Math.min(WORLD_WIDTH - 150, this.camStart.x - dx));
+        State.camera.y = Math.max(150, Math.min(WORLD_HEIGHT - 150, this.camStart.y - dy));
+      } else if (this.pointers.size === 2) {
+        const pts = Array.from(this.pointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (this.lastPinchDist > 0) {
+          const factor = dist / this.lastPinchDist;
+          State.camera.zoom = Math.max(State.camera.minZoom, Math.min(State.camera.maxZoom, State.camera.zoom * factor));
+        }
+        this.lastPinchDist = dist;
+      }
+    });
+
+    const endPointer = (e) => {
+      this.pointers.delete(e.pointerId);
+      if (this.pointers.size < 2) this.lastPinchDist = 0;
+
+      // إنهاء سحب المسار وتنفيذ التحرك مباشرة
+      if (State.dragRoute) {
+        const dr = State.dragRoute;
+        State.dragRoute = null;
+        if (dr.snapRegionId) {
+          if (dr.entityKind === "vehicle") {
+            Game.dispatchVehicle(dr.entityId, dr.snapRegionId);
+          } else if (dr.entityKind === "army") {
+            Game.dispatchArmy(dr.entityId, dr.snapRegionId, "capture");
+          }
+        } else if (this.movedDistance < 12) {
+          // نقرة سريعة على المركبة أو الوحدة لفتح خياراتها التفصيلية
+          if (dr.entityKind === "vehicle") UI.openVehicleContext(dr.entityId);
+          if (dr.entityKind === "army") UI.openArmyContext(dr.entityId);
+        }
+        this.isPanning = false;
+        return;
+      }
+
+      // نقرة خفيفة على الخريطة (بدون سحب طويل)
+      if (this.isPanning && this.movedDistance < 12) {
+        const wPos = this.screenToWorld(e.clientX, e.clientY);
+        const hit = this.findEntityAt(wPos.x, wPos.y);
+        if (hit) {
+          AudioEngine.sfxSelect();
+          if (hit.kind === "region") UI.openRegionContext(hit.item.id);
+          else if (hit.kind === "vehicle") UI.openVehicleContext(hit.item.id);
+          else if (hit.kind === "army") UI.openArmyContext(hit.item.id);
+        } else {
+          UI.closeContext();
+        }
+      }
+      this.isPanning = false;
+    };
+
+    c.addEventListener("pointerup", endPointer);
+    c.addEventListener("pointercancel", endPointer);
+
+    // دعم عجلة الفأرة للتكبير والتصغير إن فتح من جهاز لوحي أو كمبيوتر
+    c.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 1.1 : 0.9;
+      State.camera.zoom = Math.max(State.camera.minZoom, Math.min(State.camera.maxZoom, State.camera.zoom * delta));
+    }, { passive: false });
+  },
+
+  render() {
+    const ctx = this.ctx;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    // 1. خلفية التضاريس حسب الطقس والوقت
+    const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h));
+    if (State.weather.mode === "night") {
+      bgGrad.addColorStop(0, "#0c1420");
+      bgGrad.addColorStop(1, "#05070a");
+    } else if (State.weather.mode === "sandstorm") {
+      bgGrad.addColorStop(0, "#292015");
+      bgGrad.addColorStop(1, "#120e09");
+    } else if (State.weather.mode === "dusk") {
+      bgGrad.addColorStop(0, "#1f1918");
+      bgGrad.addColorStop(1, "#0b0e14");
+    } else {
+      bgGrad.addColorStop(0, "#151d26");
+      bgGrad.addColorStop(1, "#090d12");
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(State.camera.zoom, State.camera.zoom);
+    ctx.translate(-State.camera.x, -State.camera.y);
+
+    // 2. رسم خطوط الكنتور الطبوغرافية والتضاريس الطبيعية (بدون أي أزرار)
+    this.drawTopography(ctx);
+
+    // 3. رسم شبكة الطرق الترابية والأسفلتية ونقاط الجمارك
+    this.drawRoads(ctx);
+
+    // 4. رسم المناطق الثمان كهالات جغرافية حية
+    this.drawRegions(ctx);
+
+    // 5. رسم خطوط الحركة النشطة للقوافل والجيوش
+    this.drawActivePaths(ctx);
+
+    // 6. رسم خط السحب المباشر بإصبع اللاعب (Drag-to-Route)
+    if (State.dragRoute) {
+      const dr = State.dragRoute;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(dr.startX, dr.startY);
+      ctx.lineTo(dr.currX, dr.currY);
+      ctx.strokeStyle = dr.snapRegionId ? "#10b981" : "#f5d061";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 8]);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(dr.currX, dr.currY, dr.snapRegionId ? 24 : 12, 0, Math.PI * 2);
+      ctx.fillStyle = dr.snapRegionId ? "rgba(16,185,129,0.28)" : "rgba(245,208,97,0.25)";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 7. رسم القوافل والمركبات والوحدات العسكرية على الأرض
+    this.drawFleetAndArmy(ctx);
+
+    // 8. رسم النبضات البصرية
+    State.particles.forEach(p => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.strokeStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    ctx.restore();
+
+    // 9. طبقة غبار خفيفة متحركة عند العاصفة الرملية
+    if (State.weather.mode === "sandstorm") {
+      ctx.fillStyle = "rgba(217, 160, 91, 0.10)";
+      ctx.fillRect(0, 0, w, h);
+    }
+  },
+
+  drawTopography(ctx) {
+    // خطوط إحداثيات خفيفة جداً تعطي طابع غرفة عمليات وخريطة ميدانية
+    ctx.strokeStyle = "rgba(255,255,255,0.03)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= WORLD_WIDTH; x += 200) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, WORLD_HEIGHT);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= WORLD_HEIGHT; y += 200) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(WORLD_WIDTH, y);
+      ctx.stroke();
+    }
+
+    // تضاريس طبيعية (سلاسل جبلية عند ضبع، كثبان عند العفره، مجرى الوادي)
+    ctx.save();
+    // مجرى الوادي
+    ctx.beginPath();
+    ctx.moveTo(1320, 120);
+    ctx.bezierCurveTo(1480, 320, 1520, 620, 1780, 920);
+    ctx.strokeStyle = "rgba(16, 185, 129, 0.12)";
+    ctx.lineWidth = 42;
+    ctx.lineCap = "round";
+    ctx.stroke();
+
+    // كثبان العفره
+    ctx.fillStyle = "rgba(245, 158, 11, 0.05)";
+    ctx.beginPath();
+    ctx.ellipse(760, 1270, 290, 150, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // مرتفعات ضبع
+    ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
+    ctx.beginPath();
+    ctx.ellipse(920, 250, 240, 120, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+
+  drawRoads(ctx) {
+    ROADS_DATA.forEach(road => {
+      const r1 = State.regions.find(r => r.id === road.from);
+      const r2 = State.regions.find(r => r.id === road.to);
+      if (!r1 || !r2) return;
+
+      // ظل الطريق
+      ctx.beginPath();
+      ctx.moveTo(r1.x, r1.y);
+      ctx.quadraticCurveTo(road.cpX, road.cpY, r2.x, r2.y);
+      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.lineWidth = 9;
+      ctx.stroke();
+
+      // جسم الطريق
+      ctx.beginPath();
+      ctx.moveTo(r1.x, r1.y);
+      ctx.quadraticCurveTo(road.cpX, road.cpY, r2.x, r2.y);
+      ctx.strokeStyle = road.customs ? "rgba(212, 175, 55, 0.34)" : "rgba(148, 163, 184, 0.24)";
+      ctx.lineWidth = 4;
+      if (!road.customs) ctx.setLineDash([12, 8]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // علامة نقطة تفتيش/جمارك طبيعية في منتصف المنحنى (بدون أزرار)
+      if (road.customs) {
+        const midX = 0.25 * r1.x + 0.5 * road.cpX + 0.25 * r2.x;
+        const midY = 0.25 * r1.y + 0.5 * road.cpY + 0.25 * r2.y;
+        ctx.beginPath();
+        ctx.arc(midX, midY, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fill();
+        ctx.strokeStyle = "#090c10";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    });
+  },
+
+  drawRegions(ctx) {
+    const t = performance.now() / 1000;
+    State.regions.forEach(reg => {
+      const isOwned = reg.owner === State.player.name;
+      const pulse = 1 + Math.sin(t * 2.2 + reg.x) * 0.04;
+
+      // هالة النفوذ الجغرافية
+      const rad = 64 * pulse;
+      const grad = ctx.createRadialGradient(reg.x, reg.y, 10, reg.x, reg.y, rad);
+      grad.addColorStop(0, isOwned ? "rgba(16, 185, 129, 0.38)" : "rgba(212, 175, 55, 0.22)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(reg.x, reg.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+
+      // حلقة الحدود الخارجية للمنطقة
+      ctx.beginPath();
+      ctx.arc(reg.x, reg.y, 44, 0, Math.PI * 2);
+      ctx.strokeStyle = isOwned ? "#10b981" : reg.color;
+      ctx.lineWidth = isOwned ? 3.5 : 2;
+      ctx.stroke();
+
+      // نواة المنطقة
+      ctx.beginPath();
+      ctx.arc(reg.x, reg.y, 14, 0, Math.PI * 2);
+      ctx.fillStyle = isOwned ? "#10b981" : reg.color;
+      ctx.fill();
+
+      // اسم المنطقة وحالتها بخط واضح بدون أي أزرار
+      ctx.font = "800 17px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(reg.name, reg.x, reg.y - 54);
+
+      ctx.font = "600 11px sans-serif";
+      ctx.fillStyle = isOwned ? "#34d399" : "#94a3b8";
+      ctx.fillText(`${reg.owner} • أمن ${reg.security}%`, reg.x, reg.y + 62);
+    });
+  },
+
+  drawActivePaths(ctx) {
+    // مسارات القوافل المتحركة
+    State.player.fleet.forEach(v => {
+      if (v.targetRegionId) {
+        const target = State.regions.find(r => r.id === v.targetRegionId);
+        if (target) {
+          ctx.beginPath();
+          ctx.moveTo(v.x, v.y);
+          ctx.lineTo(target.x, target.y);
+          ctx.strokeStyle = v.state === "paused" ? "#ef4444" : "#38bdf8";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 6]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+    });
+
+    // مسارات الجيش المتحرك
+    State.player.army.forEach(u => {
+      if (u.targetRegionId) {
+        const target = State.regions.find(r => r.id === u.targetRegionId);
+        if (target) {
+          ctx.beginPath();
+          ctx.moveTo(u.x, u.y);
+          ctx.lineTo(target.x, target.y);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([5, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+    });
+  },
+
+  drawFleetAndArmy(ctx) {
+    // رسم المركبات (هلي ١٤، دنه، وايت)
+    State.player.fleet.forEach(v => {
+      ctx.save();
+      ctx.translate(v.x, v.y);
+
+      // هالة تفاعلية توضح إمكانية اللمس والسحب
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fillStyle = v.state === "paused" ? "rgba(239,68,68,0.28)" : "rgba(56,189,248,0.2)";
+      ctx.fill();
+
+      // جسم المركبة
+      ctx.fillStyle = v.type === "wait" ? "#0284c7" : (v.type === "dannah" ? "#d97706" : "#e2e8f0");
+      ctx.strokeStyle = "#090c10";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-11, -7, 22, 14, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // شارة اسم المركبة والحمولة
+      ctx.font = "700 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillText(`${v.name} (${v.cargoAmount})`, 0, -14);
+      ctx.restore();
+    });
+
+    // رسم الوحدات العسكرية (صلبي، دداسن، رشيدي، درون)
+    State.player.army.forEach(u => {
+      ctx.save();
+      ctx.translate(u.x, u.y);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
+      ctx.fill();
+
+      // شكل معين تكتيكي للوحدة العسكرية
+      ctx.beginPath();
+      ctx.moveTo(0, -12);
+      ctx.lineTo(12, 0);
+      ctx.lineTo(0, 12);
+      ctx.lineTo(-12, 0);
+      ctx.closePath();
+      ctx.fillStyle = u.type === "drone" ? "#a855f7" : "#ef4444";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.font = "700 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fca5a5";
+      ctx.fillText(u.name, 0, 24);
+      ctx.restore();
+    });
+  }
+};
